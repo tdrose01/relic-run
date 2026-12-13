@@ -1,1 +1,37 @@
-# relic-run
+# Relic Run
+
+Follow Pico across five islands, collect coins and recover the Sunstone at the top of Sunspire Ridge. Earn up to three stars per level by finishing the route, collecting every coin and keeping all three hearts.
+
+## Play locally
+
+Serve the game with Python 3 from the root of this repository.
+
+```sh
+python3 -m http.server 3000 --bind 127.0.0.1 --directory docs
+```
+
+Open [the world map](http://127.0.0.1:3000/) in a browser with WebGL 2. Use **Practice** to rehearse a jump and roll, or select any island on the map.
+
+| Action | Keyboard and mouse | Touch |
+| --- | --- | --- |
+| Move | WASD or arrow keys | Drag the left stick |
+| Walk | Hold C while moving | Move the stick gently |
+| Jump | Space | Jump |
+| Roll | E or Shift | Roll |
+| Look around | Drag, scroll to zoom and press Q to center | Drag, pinch while still and double-tap to center |
+| Glide | Run off a wing mark, then steer with A and D | Run off a wing mark, then steer with the stick |
+| Pause | P or Esc | Pause |
+
+The pause menu lets you remap Roll or turn on Auto-roll. On Android, open the game in Chrome and tap the upper-right fullscreen button. Starting fullscreen on the map keeps it active as you open a level.
+
+The game stores progress and control preferences in your browser on the current site. A different browser or site address has its own saves.
+
+## Publish with GitHub Pages
+
+The `docs/` directory contains the complete static game. In **Settings → Pages**, choose **Deploy from a branch**, select **main** and **/docs**, then save. GitHub publishes the site at the address shown in Pages. The game uses relative paths so it also works below a repository subpath.
+
+## Credits
+
+- [Explorer model and movement references](docs/expedition/credits.txt)
+- [Three.js license](docs/three-license)
+- [Outfit typeface license](docs/ofl)
