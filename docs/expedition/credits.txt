@@ -1,0 +1,17 @@
+Relic Run  /  Expedition character
+
+Original explorer design, costume, pack, material maps, skeleton, skin weights,
+motion retargeting, procedural animation and game integration for Relic Run.
+
+The face uses adapted MakeHuman hm08 topology and the male-young target.
+Both files were released under CC0. Original credits include Manuel Bastioni,
+Data Collection AB, Joel Palmius and Jonas Hauquier.
+https://github.com/makehumancommunity/makehuman/tree/master/makehuman/data
+https://creativecommons.org/publicdomain/zero/1.0/
+
+Movement reference and retargeted recordings
+The data used in this project was obtained from mocap.cs.cmu.edu. The database
+was created with funding from NSF EIA-0196217.
+BVH conversion by Bruce Hahne (cgspeed.com).
+https://github.com/una-dinosauria/cmu-mocap
+CMU capture sequences 35_01, 16_35, 127_07, 127_26 and 127_27.
