@@ -41,7 +41,7 @@ function dapple(m,ground=false){
   vec2 v=wp.xz+wp.y*vec2(.74,.7);
   float light=texture2D(flecks,v*.088+vec2(.004*sin(clock+v.x),.005*cos(clock*.7+v.y))).r;
   ${ground?`float edge=smoothstep(.19,.9,vColor.g + .72*texture2D(moss,v*.28).g+.27*texture2D(flecks,v*.44).r-.33);
-  diffuseColor.rgb=mix(diffuseColor.rgb*vec3(1.21,1.14,.96),texture2D(moss,v*.42).rgb*${temple?"vec3(.38,.18,.11)":"vec3(.65,.95,.65)"},edge)*vColor.r;`:'#include <color_fragment>'}
+  diffuseColor.rgb=mix(diffuseColor.rgb*vec3(1.21,1.14,.96),texture2D(moss,v*.42).rgb*${temple||eclipse?"vec3(.38,.18,.11)":"vec3(.65,.95,.65)"},edge)*vColor.r;`:'#include <color_fragment>'}
   diffuseColor.rgb*=mix(vec3(.36,.43,.50),vec3(1.36,1.26,1.03),light);
   `)
  }
@@ -86,9 +86,9 @@ if(later){
  if(temple){greenMat.map=tiles[0];earthMat.map=tiles[0]}
 }
 if(ridge){
- earthMat.color.setHex(0xddcec1)
- greenMat.color.setHex(0xa6ac75)
- stoneMat.map=path;stoneMat.color.setHex(0xb2a69c)
+ earthMat.color.setHex(coral?0xffeac9:frost?0xc1dfff:eclipse?0x9d7479:0xddcec1)
+ greenMat.color.setHex(frost?0xbce9ff:eclipse?0xb34624:0xa6ac75)
+ stoneMat.map=path;stoneMat.color.setHex(frost?0x88acd6:eclipse?0x5c495b:0xb2a69c)
 }
 const black=new T.MeshBasicMaterial({color:0x100d08}),shine=new T.MeshBasicMaterial({color:0xffce62})
 const bgPanel=mesh(scene,new T.PlaneGeometry(1,1),new T.MeshBasicMaterial({map:panorama,fog:false}),0,0,0,190,100,1);bgPanel.castShadow=false;bgPanel.renderOrder=15
@@ -333,7 +333,7 @@ for(let [begin,end] of bridges){
  }
 }
 const prize=group(scene,trail(finish),1.4,-finish)
-mesh(prize,gem,new T.MeshPhongMaterial({color:ridge?0xffd44a:temple?0xff5428:falls?0x40caff:0x32ffcc,emissive:ridge?0xff6801:temple?0xfe2a04:falls?0x0041ff:0x078572,shininess:48}),0,0,0,.49,.73,.49)
+mesh(prize,gem,new T.MeshPhongMaterial({color:coral?0xfffafa:frost?0x62eeff:eclipse?0xff5637:ridge?0xffd44a:temple?0xff5428:falls?0x40caff:0x32ffcc,emissive:coral?0x249f96:frost?0x206cff:eclipse?0xff2301:ridge?0xff6801:temple?0xfe2a04:falls?0x0041ff:0x078572,shininess:48}),0,0,0,.49,.73,.49)
 mesh(prize,new T.TorusGeometry(.89,.043,8,36),shine)
 mesh(prize,flat,radial(ridge?0xffe474:temple?0xff9220:falls?0x1dbbff:0x6bffdf,.65),0,0,-.2,4,4)
 const river=mesh(scene,new T.PlaneGeometry(54,finish+60),new T.ShaderMaterial({
@@ -344,7 +344,7 @@ const river=mesh(scene,new T.PlaneGeometry(54,finish+60),new T.ShaderMaterial({
  void main(){vec2 p=world;float wave=sin(12.*p.y+clock*2.+cos(p.x*4.))+sin(31.*p.y-clock*2.+p.x*6.);
  vec3 water=texture2D(view,vec2(.5+.3*sin(p.x*.21)+.01*wave,.068+.038*sin(p.y*3.)+.017*wave)).rgb;
  vec3 reflection=texture2D(view,vec2(.5+.4*sin(p.x*.14),.57+.21*sin(p.y*.42)+.05*wave)).rgb;
- ${temple?`float crack=smoothstep(.14,1.65,wave+sin(2.*p.x+p.y+clock)*.74);
+ ${temple||eclipse?`float crack=smoothstep(.14,1.65,wave+sin(2.*p.x+p.y+clock)*.74);
  gl_FragColor=vec4(water*.8+vec3(.38,.016,.001)+vec3(1.,.32,.011)*crack,1.);`:
  'gl_FragColor=vec4(water*.65+reflection*.34+vec3(.018,.09,.08)+smoothstep(1.72,2.,wave)*.57,1.);'}
  ${later?'gl_FragColor.a=1.-smoothstep(8.,22.,distance(p,cameraPosition.xz));':''}
@@ -354,7 +354,7 @@ const river=mesh(scene,new T.PlaneGeometry(54,finish+60),new T.ShaderMaterial({
 const motes=new T.BufferGeometry(),specks=[]
 for(let i=0;i<290;i++)specks.push(range(-5,5),range(.18,5),range(-22,14))
 motes.setAttribute('position',new T.Float32BufferAttribute(specks,3))
-const dust=new T.Points(motes,new T.PointsMaterial({map:radial(0xffffff,1).map,size:.047,opacity:.81,color:temple?0xff7323:falls?0x6becff:0xffedb0,transparent:true,depthWrite:false,blending:T.AdditiveBlending}))
+const dust=new T.Points(motes,new T.PointsMaterial({map:radial(0xffffff,1).map,size:frost?.096:.047,opacity:.81,color:frost?0xf1ffff:temple||eclipse?0xff7323:falls?0x6becff:0xffedb0,transparent:true,depthWrite:false,blending:T.AdditiveBlending}))
 scene.add(dust)
 // The scout shares the close opening shot. Its two wing joints fold on
 // recovery, with the long flight feathers lagging the shoulder downstroke.
@@ -531,6 +531,14 @@ function scenery(s){
  }
  for(let o of planks)o.g.position.y=altitude(o.s)-ease((o.age-.46)/.5)*2.5
  dust.position.set(trail(s)+sin(t*.4),sin(t*.7)*.19,-s)
+ if(frost||eclipse){
+  const pos=motes.attributes.position
+  for(let i=0;i<pos.count;i++){
+   const drift=t*(.73+.11*(i%7))
+   pos.setY(i,(specks[3*i+1]+(frost?-drift:drift)%7+7)%7)
+  }
+  pos.needsUpdate=true
+ }
  if(temple){let p=motes.attributes.position;for(let i=0;i<p.count;i++)p.setY(i,(p.getY(i)+.01)%5);p.needsUpdate=true}
  prize.rotation.y=t*1.5;prize.position.y=1.46+.19*sin(t*3)
  sun.position.set(trail(s)-11,17,-s-12);sun.target.position.set(trail(s),0,-s-3)

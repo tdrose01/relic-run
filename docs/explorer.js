@@ -6,7 +6,7 @@ function readBook(){
  try{book=JSON.parse(localStorage.getItem(progressKey))}catch{}
  // The first release did not store victories. Carry over the player's reported clear.
  if(!book?.jungle||!book.creek)book={jungle:{clear:true},creek:{}}
- book.falls??={};book.temple??={};book.ridge??={}
+ for(const id of campaign)book[id]??={}
  return book
 }
 function writeBook(book){

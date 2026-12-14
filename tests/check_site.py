@@ -41,7 +41,7 @@ class Links(HTMLParser):
 
 def main(live=None):
     assert (SITE / ".nojekyll").exists()
-    for name in ("index", "jungle", "creek", "falls", "temple", "ridge",
+    for name in ("index", "jungle", "creek", "falls", "temple", "ridge", "coral", "frost", "eclipse",
                  "practice", "classic-jungle", "classic-creek", "watch"):
         page = SITE / (name + ".html")
         links = Links(page.name)
@@ -52,7 +52,7 @@ def main(live=None):
     for css in SITE.glob("*.css"):
         for url in re.findall(r'url\(([^)]+)\)', css.read_text(encoding="utf-8")):
             check_link(css.name, url.strip("'\" "))
-    for name in ("jungle", "creek", "falls", "temple", "ridge", "atlas", "plants",
+    for name in ("jungle", "creek", "falls", "temple", "ridge", "coral", "frost", "eclipse", "outer", "atlas", "plants",
                  "crown", "granite", "path", "sandstone", "materials"):
         assert (SITE / (name + ".png")).read_bytes().startswith(b"\x89PNG")
     for item in ("ranger.bin", "steps.bin", "suit.webp", "face.webp", "pack.webp",

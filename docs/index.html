@@ -84,11 +84,11 @@ h2{background:#161b18ed;border-color:#e3c79770;color:#ffedc7}
 #ridge:is(:hover,:focus-visible) .name{background:#5b3b19}
 @media(max-width:670px) and (orientation:portrait){
  #ridge{grid-column:1/-1}
- #ridge .name{display:grid;grid-template-columns:1.4fr 1fr;grid-template-areas:"tag stars" "level call";justify-items:center;align-items:center;padding:.46em .7em;gap:.14em}
- #ridge .name:before{grid-area:tag}
- #ridge .name>span:first-child{grid-area:level}
- #ridge .medal{grid-area:stars}
- #ridge small{grid-area:call}
+ :is(#ridge,.new) .name{display:grid;grid-template-columns:1.4fr 1fr;grid-template-areas:"tag stars" "level call";justify-items:center;align-items:center;padding:.46em .7em;gap:.14em}
+ :is(#ridge,.new) .name:before{grid-area:tag}
+ :is(#ridge,.new) .name>span:first-child{grid-area:level}
+ :is(#ridge,.new) .medal{grid-area:stars}
+ :is(#ridge,.new) small{grid-area:call}
  .island .name,#creek .name{padding:.48em 0}
 }
 @media(max-width:670px) and (orientation:portrait) and (max-aspect-ratio:4/5){
@@ -97,12 +97,12 @@ h2{background:#161b18ed;border-color:#e3c79770;color:#ffedc7}
 @media(max-width:670px) and (orientation:portrait) and (min-aspect-ratio:4/5){
  main{width:min(94vw,max(300px,calc(86dvh - 78px)))}
  .island .name,#creek .name{padding:.29em 0;font-size:clamp(14px,3.9cqw,21px)}
- #ridge .name{padding:.38em 0}
+ :is(#ridge,.new) .name{padding:.38em 0}
 }
 @media(max-width:670px) and (max-height:570px) and (orientation:portrait){
  header{margin-bottom:8px}footer{margin-top:8px}
  .island .name,#creek .name{padding:.29em 0}
- #ridge .name{padding:.36em 0}
+ :is(#ridge,.new) .name{padding:.36em 0}
 }
 /* One fullscreen control in the map header, aligned with the star count. */
 .stats #full{display:grid;place-items:center;border:1px solid #eace9777;cursor:pointer;border-radius:50%;width:40px;height:40px;margin-left:.25em;padding:0}
@@ -141,16 +141,34 @@ main{max-width:calc(100vw - env(safe-area-inset-left,0px) - env(safe-area-inset-
  h2{font-size:clamp(10px,1.45cqw,14px);padding:.46em 1.2em .55em}
  footer{font-size:clamp(10px,1.4cqw,13px)}
 }
+h2{z-index:2;display:flex;padding:4px;border-radius:0 0 16px 16px;gap:3px}
+h2 button{background:transparent;color:#fff1cb;font:inherit;font-size:max(12px,1em);padding:.57em 1em;min-height:34px;border:0;border-radius:11px;cursor:pointer}
+h2 button[aria-pressed=true]{background:linear-gradient(#ffea9c,#f7b53d);color:#291f0d}
+h2 button:hover{box-shadow:inset 0 0 0 1px #ffdf92}
+.place.outer{background-image:url(outer.png)}
+.place.outer .island:not(.new),.place:not(.outer) .new,.place.outer .route{display:none}
+.new{width:33.333%}
+@media(orientation:landscape),(min-width:671px){
+ .island.new .name{min-width:24cqw;font-size:min(2.15cqw,4.6dvh)}
+}
+@media(max-width:670px) and (orientation:portrait){
+ .place.outer{background:linear-gradient(transparent 37cqw,#081518 50cqw),url(outer.png) top center/100% 50cqw no-repeat,#081518}
+ .new{grid-column:1/-1;width:auto}
+ .island.new .pin{left:calc(var(--x) + 13.16%)}
+}
 </style><link rel="stylesheet" href="fullscreen.css?v=83c9be83e">
 <main><header><h1><svg viewBox="0 0 40 34"><path fill="#ffbc2a" d="M0 7H40L32 16H8ZM6 18H34L28 24H12Z"/><path fill="#ffed89" d="M0 7H40L36 11H4Z"/><path d="M14 3H26L33 12L20 31L7 12Z" fill="#00dba2" style="stroke:#062028;stroke-width:2.4"/><path fill="#98ffe5" d="M14 5H24L17 12H9Z"/><path fill="#008675" d="M17 12H31L20 29Z"/></svg><strong>RELIC <em>RUN</em></strong></h1><a id="practiceLink" href="practice.html" aria-keyshortcuts="P" title="Learn to jump and roll with unlimited tries"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 21V3m0 1c5-4 11 4 16 0v10c-5 4-11-4-16 0M1 21h6"/></svg>Practice<kbd aria-hidden="true">P</kbd></a><div class="stats"><span class="star">★</span><span id="total"></span><button id="full" title="Fullscreen" aria-label="Fullscreen"><svg viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/></svg></button></div></header>
 <div class="place">
 <svg viewBox="0 0 1000 500" preserveAspectRatio="none" class="route" aria-hidden="true"><path id="trail" d="M100 235 Q202 124 300 197 Q396 305 500 235 Q592 132 700 197 Q792 301 900 214" fill="none" stroke="#1e1615bf" stroke-width="10" stroke-linecap="round" stroke-dasharray="1 18"/><use href="#trail" style="filter:brightness(15)" transform="translate(0 -2)"/></svg>
-<h2>WORLD MAP</h2>
+<h2 aria-label="World map"><button id="firstMap">Levels 1–5</button><button id="outerMap">Levels 6–8</button></h2>
 <a class="island" style="--y:47%;--inset:23.5cqw" id="jungle" href="jungle.html"><span class="pin">1</span><span class="name" data-id="LEVEL 01">Emerald Jungle<span class="medal"></span><small></small></span></a>
 <a class="island" style="--y:39.4%;--inset:19.7cqw" id="creek" href="creek.html"><span class="pin">2</span><span class="name" data-id="LEVEL 02">Crocodile Creek<span class="medal"></span><small></small></span></a>
 <a class="island" style="--y:47%;--inset:23.5cqw" id="falls" href="falls.html"><span class="pin">3</span><span class="name" data-id="LEVEL 03">Moonlit Falls<span class="medal"></span><small></small></span></a>
 <a class="island" style="--y:39.4%;--inset:19.7cqw" id="temple" href="temple.html"><span class="pin">4</span><span class="name" data-id="LEVEL 04">Ember Temple<span class="medal"></span><small></small></span></a>
 <a class="island" style="--y:42.8%;--inset:21.4cqw" id="ridge" href="ridge.html"><span class="pin">5</span><span class="name" data-id="LEVEL 05"><span>Sunspire Ridge</span><span class="medal"></span><small></small></span></a>
+<a class="island new" style="--x:0.0%;--y:45%;--inset:22.5cqw;--accent:#65ffe1;--spot:#08737d" id="coral" href="coral.html"><span class="pin">6</span><span class="name" data-id="LEVEL 06"><span>Coral Reach</span><span class="medal"></span><small></small></span></a>
+<a class="island new" style="--x:33.333%;--y:45%;--inset:22.5cqw;--accent:#a9ebff;--spot:#1b5790" id="frost" href="frost.html"><span class="pin">7</span><span class="name" data-id="LEVEL 07"><span>Frostspire</span><span class="medal"></span><small></small></span></a>
+<a class="island new" style="--x:66.666%;--y:45%;--inset:22.5cqw;--accent:#ffb473;--spot:#9c3818" id="eclipse" href="eclipse.html"><span class="pin">8</span><span class="name" data-id="LEVEL 08"><span>Eclipse Crown</span><span class="medal"></span><small></small></span></a>
 </div>
 <footer><div class="legend"><span class="star">★</span>Finish</div><div class="legend"><span class="star">★</span>Collect every coin</div><div class="legend"><span class="star">★</span>Keep all three hearts</div></footer>
 </main>
@@ -168,9 +186,17 @@ function writeBook(book){
 }
 function stars(entry){return Number(!!entry.clear)+Number(!!entry.all)+Number(!!entry.perfect)}
 
-const routes=['jungle','creek','falls','temple','ridge']
+const routes=['jungle','creek','falls','temple','ridge','coral','frost','eclipse']
+function showMap(outer){
+ document.querySelector('.place').classList.toggle('outer',outer)
+ document.getElementById('firstMap').setAttribute('aria-pressed',!outer)
+ document.getElementById('outerMap').setAttribute('aria-pressed',outer)
+}
+document.getElementById('firstMap').onclick=()=>showMap(false)
+document.getElementById('outerMap').onclick=()=>showMap(true)
 function refresh(){
  const book=readBook()
+ showMap(location.hash==='#outer'||book.ridge?.clear===true||routes.slice(5).some(id=>book[id]?.trail||book[id]?.clear))
  const earned=routes.reduce((total,id)=>total+stars(book[id]||{}),0)
  document.getElementById('total').textContent=earned+' / '+(routes.length*3)
  for(const id of routes){
@@ -183,5 +209,5 @@ refresh();addEventListener('pageshow',refresh)
 onkeydown=e=>{
  if(e.repeat||e.ctrlKey||e.metaKey||e.altKey)return
  if(e.code==='KeyP')document.getElementById('practiceLink').click()
- if(/^Digit[1-5]$/.test(e.code))document.getElementById(routes[Number(e.code.slice(-1))-1]).click()}
+ if(/^Digit[1-8]$/.test(e.code))document.getElementById(routes[Number(e.code.slice(-1))-1]).click()}
 </script></html>

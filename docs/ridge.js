@@ -1,5 +1,5 @@
 'use strict'
-// Sunspire's two glides use the same trail coordinate, coins, and checkpoints
+// Glides use the same trail coordinate, coins, and checkpoints
 // as the running sections. Distance along the curve drives the lift and flare.
 const sunspire=(()=>{
  const spans=gaps.filter(g=>g[2]==='glide').map(([lip,end],index)=>({
@@ -59,8 +59,8 @@ const sunspire=(()=>{
   g.bank=lag(g.bank,(lat*.073+.025*sin(t*2.7))*(1-flare),6.25,dt)
   if(s>=p.to){
    const n=p.coins.filter(o=>o.got).length
-   toast(n===p.coins.length?'Perfect flight  ·  All 3 rings':'Rings  ·  '+n+' / 3',1.4)
-   if(n===3){chime(784,784,.38,.055);chime(1175,1175,.45,.05,.12)}
+   toast(n===p.coins.length?'Perfect flight  ·  All '+p.coins.length+' rings':'Rings  ·  '+n+' / '+p.coins.length,1.4)
+   if(n===p.coins.length){chime(784,784,.38,.055);chime(1175,1175,.45,.05,.12)}
    breeze(false);on=true;h=altitude(s);glide=null;lift=lat=0;grace=.115;speed=6.55
   }
  }
@@ -72,9 +72,9 @@ const sunspire=(()=>{
   $('heading').hidden=!!glide
   if(glide){
    const p=glide.span
-   textAt('courseName',p.index?'Summit flight':'Cloud flight')
+   textAt('courseName',coral?'Reef flight':p.index?'Summit flight':'Cloud flight')
    $('ringTally').classList.toggle('flash',t<tipUntil)
-   textAt('ringTally',p.coins.filter(x=>x.got).length+' / 3 rings')
+   textAt('ringTally',p.coins.filter(x=>x.got).length+' / '+p.coins.length+' rings')
    const next=p.coins.find(o=>!o.got&&o.s>s+.02)
    if(!next)return p.end-s<3?'Landing  ·  Keep running':'Glide to the far ledge'
    const delta=next.g.position.x-trail(next.s)-glide.x
@@ -90,7 +90,7 @@ const sunspire=(()=>{
   const g=gates.find(g=>g.token===o)
   if(!g)return
   g.flash=t;tipUntil=t+.32
-  const hz=[523,659,784][g.index];chime(hz,hz,.48,.053,.02)
+  const hz=[523,659,784,988,1047][g.index];chime(hz,hz,.48,.053,.02)
  }
  // If a player has just landed with uncollected rings, offer that
  // flight again until they leave the landing's checkpoint.
@@ -302,8 +302,18 @@ function makeRing(token,index){
 // Mountain supports below the causeway, distant needle peaks and temples.
 // The skyline is a photographic plate, all nearby terrain is solid geometry.
 const drawRidge=(()=>{
- river.visible=false
+ river.visible=coral||eclipse
+ if(outer)river.position.y=coral?-3.1:-5
  cliffTexture.wrapS=cliffTexture.wrapT=T.MirroredRepeatWrapping
+ const shard=new T.MeshPhongMaterial({
+  color:frost?0xb4faff:0x342335,emissive:frost?0x216799:0x390905,flatShading:true
+ })
+ function edgeDetail(p,type,x,y,z,width,height,lean,tint){
+  if(!frost&&!eclipse)return foliage(p,type,x,y,z,width,height,lean,tint)
+  const h=height*(frost?.79:.57)
+  mesh(p,gem,shard,x,y+h*.24,-z,width*.19,h,width*.15).rotation.z=lean*.43
+  mesh(p,gem,frost?ink:jade,x+width*.19,y,-z+.12,width*.1,h*.78,width*.13).rotation.z=-.45
+ }
  const cliffMat=new T.MeshLambertMaterial({map:cliffTexture,vertexColors:true,side:T.DoubleSide,transparent:true})
  // The lower crags disappear into a band of rolling warm mountain mist.
  cliffMat.forceSinglePass=true
@@ -316,11 +326,11 @@ const drawRidge=(()=>{
   shader.fragmentShader=shader.fragmentShader.replace('#include <fog_fragment>',
    '#include <fog_fragment>\nfloat bank=1.-smoothstep(-16.,-2.,height);gl_FragColor.rgb=mix(gl_FragColor.rgb,mix(vec3(.71,.74,.82),vec3(1.,.87,.716),.6+.24*sin(breeze+crag.z*.9)),bank*.91);gl_FragColor.a=smoothstep(-17.,-6.,height);')
  }
- const ochre=new T.MeshLambertMaterial({map:path,color:0xb79878})
- const jade=new T.MeshLambertMaterial({color:0x10635b})
+ const ochre=new T.MeshLambertMaterial({map:path,color:coral?0xe4c89a:frost?0x91b8ef:eclipse?0x684456:0xb79878})
+ const jade=new T.MeshLambertMaterial({color:frost?0x316fbe:eclipse?0x552239:0x10635b})
  const gilt=new T.MeshPhongMaterial({color:0xd98726,specular:0xffba4d,shininess:22,emissive:0x442303})
- const gold=new T.MeshBasicMaterial({color:0xffdf77})
- const ink=new T.MeshBasicMaterial({color:0x87ffdf})
+ const gold=new T.MeshBasicMaterial({color:frost?0xb1fcff:eclipse?0xff9444:0xffdf77})
+ const ink=new T.MeshBasicMaterial({color:eclipse?0xff5626:0x87ffdf})
  const sunOrb=new T.MeshBasicMaterial({color:0xfff5b2})
 
 
@@ -380,8 +390,8 @@ const drawRidge=(()=>{
     cube(band,stoneMat,0,.155,0,.58,.31,.62)
     cube(band,gilt,0,.335,0,.59,.064,.64)
    }
-   if(piece%3!==0)foliage(p,3,trail(z)+3.04*sign,altitude(z)-.035,z,range(.58,1.09),range(.33,.75),-sign*.6,range(.61,.94))
-   if(piece%3===1)foliage(p,1,trail(z)+3.54*sign,altitude(z)+.05,z,1.15,.94,-sign*.58,.96)
+   if(piece%3!==0)edgeDetail(p,3,trail(z)+3.04*sign,altitude(z)-.035,z,range(.58,1.09),range(.33,.75),-sign*.6,range(.61,.94))
+   if(piece%3===1)edgeDetail(p,1,trail(z)+3.54*sign,altitude(z)+.05,z,1.15,.94,-sign*.58,.96)
   }
  }
  // Long runs use separate batches so the draws behind the camera can be skipped.
@@ -399,19 +409,20 @@ const drawRidge=(()=>{
      const x=trail(at)+2.47*d
      cube(p,stoneMat,x,h-2.12,-at,1.18,2.95,1.12)
      cube(p,ochre,x,h-1.44,-at,1.66,.41,1.61)
-     if(k%2===0)foliage(p,3,x+d*1.12,h-.25,at,1.7,1.14,d*.68,.92)
+     if(k%2===0)edgeDetail(p,3,x+d*1.12,h-.25,at,1.7,1.14,d*.68,.92)
     }
    }
    combine(p,l,u)
   }
  }
- for(const [i,z] of [1,14,25,35,43,55,64,79,91,103,115,131,144,155,166,177,185,196,207,220,231,244,259,273].entries()){
+ const peaks=outer?Array.from({length:Math.ceil(finish/12)+1},(_,i)=>1+i*12):[1,14,25,35,43,55,64,79,91,103,115,131,144,155,166,177,185,196,207,220,231,244,259,273]
+ for(const [i,z] of peaks.entries()){
   const dir=i%2?-1:1,x=trail(z)+dir*range(10,17)
   const summit=[-1.7,-3.6,1.11,-4.9,-5.1,.92,-.72][i%7],r=range(2.5,4.47),p=new T.Group()
   pinnacle(p,x,z,summit,r,range(22,30))
   for(let j of sides)pinnacle(p,x+j*r*.83,z+range(-3.3,3.4),summit-range(1.3,4.9),r*.72,22)
   if(i%3===1||i===14)crown(p,x,summit,z,4,4.6)
-  for(let k=0;k<8;k++)foliage(p,3,x+range(-2,2),summit+.05,z+range(-1.6,1.6),1.82,1.12,range(-1,1),.79)
+  for(let k=0;k<8;k++)edgeDetail(p,3,x+range(-2,2),summit+.05,z+range(-1.6,1.6),1.82,1.12,range(-1,1),.79)
   combine(p,z-4,z+4)
  }
  // Gold-and-turquoise wing marks identify a glider launch. Solid gold
@@ -518,16 +529,17 @@ const drawRidge=(()=>{
   mesh(cloth,geo,mat)
   patches.push({g:cloth,start:z,end:z})
  }
- for(const z of [4.6,30,37.5,70.3,105.7,141,149.3,188,208.6,221,245,257.2]){
-  const p=new T.Group(),dock=z===37.5||z===149.3
+ const docks=gaps.filter(g=>g[2]==='glide').map(g=>g[0]-1.5)
+ for(const z of outer?[4.6,...flags.slice(1),...docks,finish-3]:[4.6,30,37.5,70.3,105.7,141,149.3,188,208.6,221,245,257.2]){
+  const p=new T.Group(),dock=outer?docks.includes(z):z===37.5||z===149.3
   for(const d of sides){
-   const x=trail(z)+d*(dock?3.5:3.68),y=altitude(z),tall=z===4.6||z>254
+   const x=trail(z)+d*(dock?3.5:3.68),y=altitude(z),tall=z===4.6||z>finish-6
    const height=dock?1.96:tall?3.34:2.2
    obelisk(p,x,y-.19,z,height,tall?.97:.79,d)
    if(tall||dock||z===70.3||z===188){
     streamer(p,x+d*.432,y+height+.118,z,d,d<0?0xc3361a:0x036569,tall?2.51:1.98)
    }
-   for(let i=0;i<3;i++)foliage(p,i===1?1:0,x+d*range(-.4,.65),y-.04,z-.88+i*.51,1.41+i*.44,.86+i*.39,-d*1.1,.95)
+   for(let i=0;i<3;i++)edgeDetail(p,i===1?1:0,x+d*range(-.4,.65),y-.04,z-.88+i*.51,1.41+i*.44,.86+i*.39,-d*1.1,.95)
   }
   combine(p,z-2,z+1)
  }
@@ -571,7 +583,7 @@ const drawRidge=(()=>{
    cube(p,stoneMat,x,.238*j,-z-5.8-j*.23,w,.246,8.7-.43*j)
    cube(p,j%3===0?gilt:ochre,x,.238*j+.12,-z-1.47-j*.445,w,.055,.094)
    if(j%2===0){
-    for(const d of sides)foliage(p,j%4===0?3:1,x+d*(w*.49-1.12),.238*j,-(-z-3-j*.445),1.65,1.12,-d*.53,.98)
+    for(const d of sides)edgeDetail(p,j%4===0?3:1,x+d*(w*.49-1.12),.238*j,-(-z-3-j*.445),1.65,1.12,-d*.53,.98)
    }
   }
   for(const d of sides){
@@ -621,7 +633,7 @@ const summit=(()=>{
   starsRow.hidden=false
   starsRow.setAttribute('aria-label',won+' of 3 stars earned')
   Array.from(starsRow.children).forEach((star,i)=>star.classList.toggle('lit',goals[i]))
-  textAt('label',campaign.every(id=>book[id]?.clear)?'Expedition complete':'Sunstone recovered')
+  textAt('label',!nextStage&&campaign.every(id=>book[id]?.clear)?'Expedition complete':coral?'Pearl recovered':frost?'Iceheart recovered':eclipse?'Crown recovered':'Sunstone recovered')
   textAt('detail',score+' / '+tokens.length+' coins   ·   '+life+(life===1?' heart':' hearts'))
   textAt('restart','Play again')
   frame(0)

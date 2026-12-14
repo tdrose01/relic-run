@@ -1,6 +1,6 @@
 # Relic Run
 
-Follow Pico across five islands, collect coins and recover the Sunstone at the top of Sunspire Ridge. Earn up to three stars per level by finishing the route, collecting every coin and keeping all three hearts.
+Follow Pico across eight islands and earn up to 24 stars. Swing across Coral Reach, glide through the northern lights at Frostspire and dodge fire vents at Eclipse Crown. Earn up to three stars per level by finishing the route, collecting every coin and keeping all three hearts.
 
 ## Play locally
 
@@ -40,7 +40,7 @@ The `docs/` directory contains the complete static game. In **Settings → Pages
 
 Run `python3 tests/check_site.py` to check local files, links and versioned assets. Pass `--url` followed by the published project URL to compare every served file against the checkout.
 
-With the local server running, run the browser tests from another terminal. They check touch fullscreen, rotation, and the return to the world map, then open all five chapters and practice.
+With the local server running, run the browser tests from another terminal. They check touch fullscreen, rotation, and the return to the world map, then open all eight chapters and practice.
 
 ```sh
 python3 -m pip install playwright

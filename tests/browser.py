@@ -5,7 +5,7 @@ from urllib.parse import urljoin
 
 from playwright.sync_api import sync_playwright
 
-CHAPTERS = ("jungle", "creek", "falls", "temple", "ridge")
+CHAPTERS = ("jungle", "creek", "falls", "temple", "ridge", "coral", "frost", "eclipse")
 
 
 def run(browser, url, mobile):
@@ -48,8 +48,20 @@ def run(browser, url, mobile):
         assert page.evaluate("!!document.fullscreenElement")
         page.tap("#full")
         page.wait_for_function("!document.fullscreenElement")
+        # A completed five-island save should take returning players to the new map.
+        page.evaluate("""writeBook(Object.fromEntries(routes.slice(0,5).map(
+            id => [id,{clear:true,all:true,perfect:true}])));refresh()""")
+        assert page.locator("#total").inner_text() == "15 / 24"
+        for width, height in [(412, 915), (915, 412)]:
+            page.set_viewport_size({"width": width, "height": height})
+            for chapter in CHAPTERS[5:]:
+                page.tap(f"#{chapter} .name", trial=True)
+        page.tap("#firstMap")
+        assert page.locator("#ridge").is_visible()
     else:
         for chapter in (*CHAPTERS, "practice"):
+            if chapter in CHAPTERS[5:]:
+                page.click("#outerMap")
             link = "#practiceLink" if chapter == "practice" else f"#{chapter} .name"
             page.click(link)
             page.wait_for_url(urljoin(url, f"{chapter}.html"))
