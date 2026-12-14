@@ -71,7 +71,12 @@ if(!embedded&&document.getElementById('practiceLink')){
    const level=view.contentDocument
    if(!level){location.assign(link.href);return}
    if(level.getElementById('practiceLink')){
-    view.remove();map.hidden=false;refresh();link.focus({preventScroll:true})
+    // A new Expert player may leave islands 6–8 before reaching a flag.
+    // Carry the destination through even when there is no saved trail.
+    const outer=level.location.hash==='#outer'
+    view.remove();map.hidden=false;refresh()
+    if(outer)showMap(true)
+    link.focus({preventScroll:true})
    }else view.focus({preventScroll:true})
   })
   map.hidden=true;document.body.append(view)

@@ -11,7 +11,7 @@ const rollKeys=['E','R','F','J','K','X','Z','Shift']
 const rollSpeed=7.7
 for(const key of rollKeys)$('rollKey').add(new Option(key,key))
 // Only these short obstacle-to-gap combinations need assisted takeoff timing.
-const rollExits=gaps.filter(([edge,,type])=>!type&&rollObstacles.some(d=>d<edge&&edge-d<=5))
+const rollExits=jumps.filter(([edge])=>rollObstacles.some(d=>d<edge&&edge-d<=5))
 let rollKey='E',autoRoll=false,rollPending=false,jumpEdge=0
 try{
  const config=JSON.parse(localStorage.getItem(controlsKey))
@@ -40,6 +40,15 @@ function textAt(id,value){if($(id).textContent!==value)$(id).textContent=value}
 if(!practice){
  $('chapter').textContent=['01   /   The expedition','02   /   River passage','03   /   The hidden valley','04   /   The caldera','05   /   Beyond the clouds','06   /   The reef', '07   /   The ice fields', '08   /   The final ascent'][rank]
  $('quest').textContent=['Recover the emerald at the ruins','Find the river shrine','Retrieve the moonstone','Claim the heart of the volcano','Glide to the temple of the sun','Find the pearl beyond the reef', 'Fly to the iceheart', 'Recover the crown before nightfall'][rank]
+ if(expert){
+  textAt('chapter','Expert   /   '+$('chapter').textContent)
+  textAt('quest','Beat '+raceTime(par)+' with all three hearts')
+  $('stats').insertAdjacentHTML('beforeend','<div id="trial"><b>Expert</b><span id="clock"></span><span id="target"></span></div>')
+  textAt('target',' / '+raceTime(par))
+  if(!ridge)$('label').insertAdjacentHTML('beforebegin','<div id="earnedStars" role="img" hidden><b>★</b><b>★</b><b>★</b></div>')
+  const tag=document.querySelector('#panel article small')
+  tag.textContent='EXPERT  /  '+titles[rank]
+ }
  $('of').textContent='/ '+tokens.length
  for(let i=0;i<3;i++)$('hearts').insertAdjacentHTML('beforeend','<svg viewBox="0 0 24 24"><path d="M12 21C-9 8 6-2 12 6C18-2 33 8 12 21Z"/><path d="M4 10Q4 6 8 6" stroke="white"/></svg>')
 }
@@ -52,6 +61,7 @@ function toast(msg,delay=1.7){textAt('toast',msg);notice=delay}
 function persist(){
  if(practice)return false
  record.trail={checkpoint,life,got:tokens.map(c=>c.got)}
+ if(expert)record.trail.elapsed=elapsed
  return writeBook(book)
 }
 function neutral(){
@@ -70,7 +80,10 @@ function start(fresh=false){
  neutral();checkpoint=0;life=3;elapsed=intro=0;started=false;notice=0;textAt("toast","")
  if(fresh){delete record.retried;delete record.trail;writeBook(book)}
  const r=record.trail
- if(r&&flags[r.checkpoint]!=null&&r.life>0) {checkpoint=r.checkpoint;life=r.life}
+ if(r&&flags[r.checkpoint]!=null&&r.life>0){
+  checkpoint=r.checkpoint;life=r.life
+  if(expert)elapsed=r.elapsed||0
+ }
  tokens.forEach((o,i)=>o.got=!!r?.got?.[i])
  spawn();$('panel').hidden=true;$('loading').hidden=true
  if(!fresh&&(!r&&!record.intro||new URLSearchParams(location.search).get('intro')==='1')){
@@ -78,7 +91,10 @@ function start(fresh=false){
   if(r){a=trail(0);s=0;h=0;focus.set(a,h,0);base=0}
   state='intro';$('hud').hidden=true;$('film').hidden=false
   textAt('caption',titles[rank]+'   /   '+['Dawn','Dusk','Midnight','The caldera','Sunrise','High tide', 'Northern lights', 'Totality'][rank])
-  textAt('line',['At dawn, Pico returned with a shard of emerald.','Pico found the second shrine across the creek.','Pico spotted a blue light behind the falls.','The firestone lies inside the volcano.','Pico found a pair of golden wings above the clouds.','Pico spotted a pearl beyond the broken bridges.', 'The iceheart shines under the northern lights.', 'The last shrine opens during the eclipse.'][rank])
+  if(expert){
+   textAt('caption','Expert   /   '+titles[rank])
+   textAt('line','Three hearts. Lose them all and the island restarts.')
+  }else textAt('line',['At dawn, Pico returned with a shard of emerald.','Pico found the second shrine across the creek.','Pico spotted a blue light behind the falls.','The firestone lies inside the volcano.','Pico found a pair of golden wings above the clouds.','Pico spotted a pearl beyond the broken bridges.', 'The iceheart shines under the northern lights.', 'The last shrine opens during the eclipse.'][rank])
  }else{state='play';$('hud').hidden=false;if(r)toast('Trail resumed')}
 }
 function endIntro(){
@@ -89,21 +105,69 @@ function endIntro(){
  }
  record.intro=true;writeBook(book);state='play';$('film').hidden=true;$('hud').hidden=false
 }
+const expertTips=[
+ 'Follow the arrows through each side gate.',
+ 'Jump the missing planks and land on the bridge.',
+ 'Line up for the next gate before rolling.',
+ 'Roll under the stone, then jump when the grate glows.',
+ 'Catch at least two rings on each flight.',
+ 'Catch three rings and watch for broken bridges.',
+ 'Slalom through every ring to land safely.',
+ 'Every ring counts. Weave between the final gates.'
+]
 let retried=false
+function finishGoals(){
+ return [true,score===tokens.length,life===3&&!retried&&(!expert||elapsed<=par)]
+}
+function trialResult(){
+ const time=raceTime(elapsed)+'  ·  '+score+' / '+tokens.length+' coins'
+ if(life<3||retried)return time+'\nKeep all three hearts without retrying for the time star.'
+ const best=elapsed===record.fastest?'Personal best':'Best '+raceTime(record.fastest)
+ return time+'\n'+best+'  ·  Par '+raceTime(par)
+}
+function showStars(){
+ const row=$('earnedStars'),goals=finishGoals()
+ row.hidden=false
+ row.setAttribute('aria-label',goals.filter(Boolean).length+' of 3 stars earned')
+ Array.from(row.children).forEach((star,i)=>star.classList.toggle('lit',goals[i]))
+}
 function panel(mode){
  state=mode;neutral();$('panel').hidden=false
  const win=mode==='won',lost=mode==='lost'
- textAt('label',win?ridge?'Expedition complete':'Relic recovered':lost?'Out of hearts':'Paused')
  $('rollOptions').hidden=mode!=='pause'
- if(mode==='pause')showControls()
- else textAt('detail',win?('★'.repeat(1+(score===tokens.length)+(life===3&&!retried))+'   ·   '+score+' / '+tokens.length+' coins   ·   '+life+' hearts'):'Continue from your last flag with three hearts.')
- textAt('primary',win?nextStage?'Enter '+titles[rank+1]:'World map':lost?'Continue at flag':'Resume')
+ $('restart').hidden=expert&&lost
+ if($('earnedStars'))$('earnedStars').hidden=true
+ if(win){
+  textAt('label','Relic recovered')
+  textAt('primary',nextStage?'Enter '+titles[rank+1]:'World map')
+  const coins=score+' / '+tokens.length+' coins   ·   '+life+(life===1?' heart':' hearts')
+  if(expert||ridge)showStars()
+  textAt('detail',expert?trialResult():ridge?coins:'★'.repeat(finishGoals().filter(Boolean).length)+'   ·   '+coins)
+ }else if(lost){
+  textAt('label','Out of hearts')
+  textAt('primary',expert?'Try again':'Continue at flag')
+  textAt('detail',expert?'Start this island again with three hearts.':'Continue from your last flag with three hearts.')
+ }else{
+  textAt('label','Paused')
+  textAt('primary','Resume')
+  showControls()
+  if(expert){
+   const flight=ridge?'Collect '+(rank<6?'all but one ring':'every ring')+' per flight. ':''
+   textAt('detail','Follow the arrows and jump the missing planks. '+flight+'Lose all three hearts and the island restarts.')
+   textAt('rollHelp','Time star  ·  Finish in '+raceTime(par)+' with no hits or retries.'+(record.fastest?' Best '+raceTime(record.fastest):''))
+  }
+ }
  if(practice)camp.panel(mode)
  if(ridge){sunspire.panel(mode);if(win)summit.open()}
  $('primary').focus({preventScroll:true})
 }
 function primary(){
- if(state==='won'){location.href=practice?'creek.html':nextStage?nextStage+'.html':'./';return}
+ if(state==='won'){
+  if(practice)location.href=expertLink?'creek.html?mode=expert':'creek.html'
+  else location.href=nextStage?modeLink(nextStage+'.html'):modeLink('./')+(expert?'#outer':'')
+  return
+ }
+ if(state==='lost'&&expert){start(true);return}
  if(state==='lost'){life=3;record.retried=true;spawn();persist()}
  state='play';$('panel').hidden=true;last=performance.now()
 }
@@ -111,14 +175,20 @@ function pause(){if(state==='play')panel('pause');else if(state==='pause')primar
 function win(){
  if(practice){tone(420);panel('won');return}
  retried=!!record.retried;record.clear=true;record.all=record.all||score===tokens.length
- record.perfect=record.perfect||(life===3&&!record.retried)
+ record.perfect=record.perfect||finishGoals()[2]
+ if(expert&&life===3&&!retried)record.fastest=min(record.fastest||Infinity,elapsed)
  record.best=max(score,record.best||0);delete record.trail;delete record.retried;writeBook(book)
  tone(420);panel('won')
 }
 function hurt(reason){
  if(freeze>0||state!=='play')return
  if(practice){camp.miss(reason);return}
- life--;beginRecovery();stats();tone(168,.39,43);freeze=.85;toast(reason+'  ·  −1 heart',1.55);neutral()
+ life--
+ if(expert){
+  if(life===0){delete record.trail;delete record.retried;writeBook(book)}
+  else persist()
+ }
+ beginRecovery();stats();tone(168,.39,43);freeze=.85;toast(reason+'  ·  −1 heart',1.55);neutral()
 }
 const deltaAngle=r=>Math.atan2(sin(r),cos(r))
 function steering(){
@@ -133,7 +203,7 @@ function footing(){
  for(let [l,u,k] of gaps)if(s>l+.09&&s<u-.09){
   if(k==='bridge'&&abs(a-trail(s))<bridgeWidth/2+.03){
    let b=plankAt(s)
-   if(b.age<.59)return altitude(s)
+   if(b&&b.age<.59)return altitude(s)
   }
   return -10
  }
@@ -155,7 +225,7 @@ function step(dt){
  // stops or turns away. No takeoff is initiated by auto-roll itself.
  if(jumpEdge){
   if(!on||f<=.12)jumpEdge=0
-  else if(s>=jumpEdge-1.23){jumpTime=.17;jumpEdge=0}
+  else if(s>=jumpEdge-(expert?.88:1.23)){jumpTime=.17;jumpEdge=0}
  }
  if(abs(l)+abs(f)>.05||jumpTime>0||roll>0)started=true
  if(!started){tickPose(dt);return}
@@ -164,6 +234,7 @@ function step(dt){
  jumpTime-=dt;boost-=dt;roll=max(0,roll-dt)
  if(glide){
   sunspire.fly(dt,l)
+  if(freeze>0)return
  }else if(held){
   caught+=dt;phase=min(PI/2,phase+dt*2.68)
   let angle=.76*sin(phase),u=ease(caught/.19)
@@ -210,8 +281,16 @@ function step(dt){
    if(on&&planks.length){
     let b=plankAt(s);if(b&&!b.age)b.age=dt
    }
-   if(h<altitude(s)-.72){hurt(ridge&&!traps.some(p=>abs(p.s-s)<2)?'Missed the ledge':gaps.some(([l,u])=>s>=l&&s<=u)?temple?'Fell into lava':'Fell into the river':'Fell into a pit');return}
+   if(h<altitude(s)-.72){hurt(missingPlank(s)?'Missed the planks':ridge&&!traps.some(p=>abs(p.s-s)<2)?'Missed the ledge':gaps.some(([l,u])=>s>=l&&s<=u)?temple?'Fell into lava':'Fell into the river':'Fell into a pit');return}
    if(hypot(lat,speed)>.42)heading+=deltaAngle(Math.atan2(lat+route/dt,speed)-heading)*(1-Math.exp(-dt*19))
+  }
+ }
+ // Test once at the leading edge. A successful pass stays safe while
+ // the player starts steering toward the next opening.
+ for(const [d,side] of gates){
+  if(prevS<d-.32&&s>=d-.32){
+   if((a-trail(s))*side<gateEdge){hurt(side<0?'Gate blocked  ·  Go left':'Gate blocked  ·  Go right');return}
+   chime(494,740,.16,.035,0,side*.4)
   }
  }
  for(let b of planks)if(b.age)b.age+=dt
@@ -249,12 +328,33 @@ function step(dt){
  }
  tickPose(dt,s-prevS,a-prevA,prevLift)
 }
+function expertHint(msg,gap,obstacle,upcoming,signal){
+ if(freeze>0)return ''
+ if(glide||held||climb||jumpEdge||rollPending)return msg
+ if(gap&&breaks.includes(gap)&&!upcoming&&!roll&&on){
+  return gap[0]-s<=min(2.05,5.04-(gap[1]-gap[0]))?'Jump now!':'Broken bridge  ·  Jump the gap'
+ }
+ const door=doors.find(o=>o.d>s+.32&&o.d-s<11)
+ if(!door||gap&&gap[0]<door.d||vents.some(d=>d>s&&d<door.d)||animals.some(o=>o.s>s&&o.s<door.d))return msg
+ const left=door.side<0,aligned=(a-trail(s))*door.side>gateEdge+.18
+ // Never tell the player to turn off the side of a narrow bridge.
+ if(bridges.some(([l,r])=>s>=l&&s<r))return left?'Left after the bridge':'Right after the bridge'
+ if(door.d>obstacle){
+  // A close gate requires choosing the lane *before* starting the roll.
+  if(!upcoming||door.d-obstacle>5.2||aligned||roll)return msg
+  if(signal)return left?'←  Roll on the left':'Roll on the right  →'
+  return left?'←  Left lane, then roll':'Right lane, then roll  →'
+ }
+ if(door.d-s>9.5)return msg
+ if(aligned)return left?'Left gate  ·  Aligned':'Right gate  ·  Aligned'
+ return left?'←  Go left':'Go right  →'
+}
 function hud(){
  if(practice)return camp.hud()
  let msg=''
  const obstacle=rollObstacles.find(d=>d>s)??Infinity
  const dist=obstacle-s,log=bars.includes(obstacle)
- const gap=gaps.find(([l,u,k])=>!k&&l>s&&l-s<5.6)
+ const gap=jumps.find(([l])=>l>s&&l-s<5.6)
  const upcoming=dist<(log?6.8:7.7)&&(!gap||gap[0]>obstacle)&&!vents.some(d=>d>s&&d<obstacle)
  const canQueue=!on&&lift<0&&h>=altitude(s)-.05
  const signal=upcoming&&!roll&&!held&&!climb&&!freeze&&!autoRoll&&!rollPending&&dist<3.85&&(on||canQueue)
@@ -284,6 +384,11 @@ function hud(){
  else if(rises.some(b=>b-s<4&&b>s))msg='Run up to the wall to climb'
  else if(animals.some(o=>o.s-s<5&&o.s>s))msg='Avoid the crocodile or jump over it'
  else if(s>=finish-6)msg=coral?'Claim the pearl':frost?'Claim the iceheart':eclipse?'Claim the crown':ridge?'Claim the sunstone':temple?'Touch the firestone':falls?'Touch the moonstone':'Touch the emerald'
+ if(expert){
+  textAt('clock',raceTime(elapsed))
+  $('trial').classList.toggle('late',elapsed>par||life<3||!!record.retried)
+  msg=expertHint(msg,gap,obstacle,upcoming,signal)
+ }
  if(ridge)msg=sunspire.cue(msg,gap)
  textAt('hint',msg);textAt('meters',(ridge?max(0,Math.ceil(finish-s)):Math.ceil(hypot(finish-s,trail(finish)-a)))+' m')
  $('title').style.opacity=elapsed<3&&!msg&&closeUp<.13&&(!ridge||checkpoint===0)?'1':'0'
@@ -329,7 +434,8 @@ function frame(now){
  if(state==='intro'){
   intro+=dt;t+=dt
   if(dt>0)tickPose(dt)
-  if(intro>2.6)textAt('line',['Follow him to the ruins and find the missing relic.','Cross before the last bridge sinks.','Roll under the swinging stones to reach the moonstone.','Watch the grates. Jump when they glow.','Run off the wing marks to glide. Steer through the rings.','Run straight into each vine to catch it.', 'Steer through the rings above the ice.', 'Roll beneath the stones. Jump over the fire.'][rank])
+  if(intro>2.6&&expert)textAt('line',expertTips[rank])
+  else if(intro>2.6)textAt('line',['Follow him to the ruins and find the missing relic.','Cross before the last bridge sinks.','Roll under the swinging stones to reach the moonstone.','Watch the grates. Jump when they glow.','Run off the wing marks to glide. Steer through the rings.','Run straight into each vine to catch it.', 'Steer through the rings above the ice.', 'Roll beneath the stones. Jump over the fire.'][rank])
   if(intro>=5.8)endIntro()
  }else if(state==='play'){
   notice-=dt;if(notice<=0)textAt('toast','')

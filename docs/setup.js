@@ -4,13 +4,21 @@ const coral=chapter==='coral',frost=chapter==='frost',eclipse=chapter==='eclipse
 const outer=coral||frost||eclipse
 const practice=chapter==='practice',ridge=chapter==='ridge'||outer
 const creek=chapter==='creek',falls=chapter==='falls',temple=chapter==='temple',later=falls||temple
-const campaign=['jungle','creek','falls','temple','ridge','coral','frost','eclipse'],rank=campaign.indexOf(chapter),nextStage=campaign[rank+1]
-const titles=['Emerald Jungle','Crocodile Creek','Moonlit Falls','Ember Temple','Sunspire Ridge','Coral Reach','Frostspire','Eclipse Crown']
+const rank=campaign.indexOf(chapter),nextStage=campaign[rank+1]
+if(expertLink){
+ for(const link of document.querySelectorAll('a[href="./"]'))link.href='./?mode=expert'+(outer?'#outer':'')
+}
+if(expert){
+ document.body.classList.add('expert')
+ const fallback=$('loading').querySelector('a')
+ if(fallback){fallback.href='./?mode=expert'+(outer?'#outer':'');fallback.textContent='World map'}
+ document.title='Expert · '+document.title
+}
 const T=THREE,V=T.Vector3,vec=(...v)=>new V(...v),scene=new T.Scene(),camera=new T.PerspectiveCamera(54,1,.07,115)
 const {sin,cos,abs,min,max,floor:F,PI,hypot}=Math,clamp=(n,a,b)=>min(b,max(a,n))
 let probe=document.createElement('canvas').getContext('webgl2')
 if(!probe){
- if(!later&&!practice&&!ridge)location.replace('classic-'+chapter+'.html')
+ if(!later&&!practice&&!ridge&&!expert)location.replace('classic-'+chapter+'.html')
  else $('load').outerHTML='<p>3D levels need WebGL 2. Enable hardware acceleration or try another browser.</p>'
  throw new Error('WebGL 2 is unavailable')
 }
@@ -157,7 +165,12 @@ const courses={
   treasures:[[3,0],[8,0],[14,0],[19,1.18],[22.7,0],[28,0],[33,-1.3],[39,0],[46,0],[54,0],[57,0],[61,0],[66.7,0],[73,0],[80,0],[84,0],[90,1.15],[95,0],[101.8,0],[107,0],[115,0],[121,0],[127,0],[134,0],[138,0],[144,0],[152,0],[162.5,0],[172,0],[175,0],[179,0],[187.8,0],[194,0],[200,0]]
  }
 }
-const {finish,flags,rises,trail,gaps,pits,bars,beastsAt=[],treasures,pendulums=[],vents=[]}=courses[chapter]
+const course=expert?expertCourse(chapter,courses[chapter]):courses[chapter]
+const {finish,flags,rises,trail,gaps,pits,bars,beastsAt=[],treasures,pendulums=[],vents=[],gates=[],breaks=[]}=course
+const jumps=[...gaps.filter(g=>!g[2]),...breaks].sort((a,b)=>a[0]-b[0])
+const par=parSeconds[chapter]
+const gateEdge=rank<2?.86:rank<5?1.02:1.14
+const missingPlank=z=>breaks.some(([l,r])=>z>l&&z<r)
 const altitude=s=>rises.reduce((h,d)=>h+1.65*(s>=d?max(0,1-max(0,s-d-5)/9):0),0)
 const bridges=gaps.filter(g=>g[2]==='bridge')
-const bridgeWidth=ridge?2.55:temple?2.4:falls?2.68:3
+const bridgeWidth=expert?(rank<4?2.2:1.96):ridge?2.55:temple?2.4:falls?2.68:3

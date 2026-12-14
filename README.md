@@ -1,6 +1,17 @@
 # Relic Run
 
-Follow Pico across eight islands and earn up to 24 stars. Swing across Coral Reach, glide through the northern lights at Frostspire and dodge fire vents at Eclipse Crown. Earn up to three stars per level by finishing the route, collecting every coin and keeping all three hearts.
+Follow Pico across eight islands. Each island has a Normal route and an Expert route, with 24 stars to earn in each mode.
+
+## Expert trials
+
+Select **Expert** on the world map or [open the Expert campaign](https://tdrose01.github.io/relic-run/?mode=expert). Both modes share your controls and keep separate stars, coins and checkpoints.
+
+- Follow the turquoise arrows through the open side of each stone gate. Line up before you roll.
+- Jump the missing planks on broken bridges and steer back to the centre before landing.
+- Fly through at least two of three rings on Sunspire Ridge and three of four on Coral Reach. Frostspire and Eclipse Crown require every ring. If you miss the target, you lose a heart and return to the flag with your collected rings.
+- Each island starts with three hearts. Losing all three restarts that island. Stars you already earned stay on the map.
+
+Earn one star for finishing and another for collecting every coin. In Normal, keeping all three hearts earns the third star. In Expert, finish within the island's par time without taking a hit or retrying a section. The clock starts when you move, stops during a pause and resumes from your saved time at a flag. Going over par still lets you finish. The map shows your fastest clean run on each island.
 
 ## Play locally
 
@@ -28,7 +39,7 @@ The game stores progress and control preferences in your browser on the current 
 
 ## Publish with GitHub Pages
 
-The `docs/` directory contains the complete static game. In **Settings → Pages**, choose **Deploy from a branch**, select **main** and **/docs**, then save. GitHub publishes the site at the address shown in Pages. The game uses relative paths so it also works below a repository subpath.
+The `docs/` directory contains the complete static game. In **Settings → Pages**, choose **Deploy from a branch**, select the branch containing your release and **/docs**, then save. This repository currently publishes from **release/relic-run**. GitHub publishes the site at the address shown in Pages. The game uses relative paths so it also works below a repository subpath.
 
 ## Credits
 
@@ -46,6 +57,7 @@ With the local server running, run the browser tests from another terminal. They
 python3 -m pip install playwright
 python3 -m playwright install chromium
 python3 tests/browser.py
+python3 tests/expert.py
 ```
 
-The browser tests also accept a published site URL as their first argument.
+The Expert test drives the game with simulated touch and keyboard input. It checks clean runs against par, coin placement, missed flights, depleted hearts, chapter transitions and separate saves. Both browser tests accept a published site URL as their first argument.
