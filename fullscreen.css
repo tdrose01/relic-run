@@ -1,0 +1,6 @@
+/* Keep fullscreen available even inside a browser that cannot grant it. */
+#full{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+#full svg{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#full:focus-visible{outline:2px solid #ffdb8a;outline-offset:3px}
+#full[aria-pressed=true]{color:#ffda85;background:#152927cf;border-color:#f3cf8a91}
+#screenTip{position:fixed;z-index:10;top:50%;left:50%;transform:translate(-50%,-50%);max-width:min(380px,82vw);width:max-content;padding:.9em 1.15em;border:1px solid #ffdf977a;border-radius:10px;background:#102320f7;box-shadow:0 8px 35px #0813118c;color:#ffebc3;font:600 14px/1.5 system-ui;text-align:center;pointer-events:none}

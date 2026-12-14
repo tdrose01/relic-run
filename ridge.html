@@ -1,0 +1,27 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Sunspire Ridge · Relic Run</title><link rel="icon" href="data:,"><link rel="stylesheet" href="trail.css?v=a9805db4b"><link rel="stylesheet" href="ridge.css?v=0900627a8"><link rel="stylesheet" href="fullscreen.css?v=83c9be83e"></head>
+<body>
+<canvas id="game"></canvas>
+<div id="shade"></div>
+<div id="hud">
+<div id="stats"><div id="hearts"></div><div id="coins"><i></i><b id="count">0</b> <span id="of"></span></div></div>
+<div id="heading"><div id="compass"><span></span><b>◇</b><span></span></div><div id="meters"></div></div>
+<div id="title"><small id="chapter"></small><h1>Sunspire Ridge</h1><div id="quest"></div></div>
+<div id="air" hidden><span id="courseName"></span><span id="ringTally"></span></div>
+<div id="keys"><kbd>W A S D</kbd> Move <kbd>C</kbd> Walk <kbd id="jumpKey">Space</kbd> Jump <kbd id="rollKeyHint">E</kbd> <span id="rollLabel">Roll</span> <kbd>Drag</kbd> Look <kbd>Q</kbd> Center</div>
+<div id="touch"><div id="pad"><div id="nub"></div></div><button id="roll"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 10a8.5 8.5 0 1 0-1.2 7.1M21 4.5V11h-6.5M8.5 12a3.5 3.5 0 1 0 6.4-1.9"/></svg>Roll</button><button id="jump"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 17V3M5.5 9.5 12 3l6.5 6.5M5 21h14"/></svg>Jump</button></div>
+<div id="hint"></div><div id="toast"></div></div>
+<div id="film" hidden><small id="caption"></small><div id="line"></div><button id="skip">Skip ›</button></div>
+<div id="panel" hidden><article><small>RELIC RUN &nbsp; / &nbsp; Sunspire Ridge</small><div id="earnedStars" role="img" hidden><b>★</b><b>★</b><b>★</b></div><h2 id="label"></h2><p id="detail"></p><div id="rollOptions" hidden>
+<div><label>Roll key<select id="rollKey" aria-label="Roll key"></select></label>
+<label>Auto-roll<input type="checkbox" role="switch" id="autoRoll" aria-describedby="rollHelp"></label></div>
+<p id="rollHelp">Auto-roll takes you under logs and swinging stones.</p>
+</div><button id="primary"></button><button id="retryFlag" hidden>Retry from flag</button><button id="restart">Restart level</button><a href="./">World map</a></article></div>
+<div id="loading"><small>RELIC RUN</small><h1>Sunspire Ridge</h1><progress id="load"></progress><a href="./">World map</a></div>
+<nav>
+<a href="./" title="World map" aria-label="World map"><svg viewBox="0 0 24 24"><path d="m3 5 6-2 6 3 6-2v15l-6 2-6-3-6 2zM9 3v15M15 6v15"/></svg></a>
+<button id="sound" title="Toggle sound" aria-label="Toggle sound"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3z"/><path id="waves" d="M16 8q4 4 0 8m3-11q7 7 0 14"/></svg></button>
+<button id="pause" title="Pause (P)" aria-label="Pause"><svg viewBox="0 0 24 24"><path stroke-width="4" d="M8 5v14M16 5v14"/></svg></button>
+<button id="full" title="Fullscreen" aria-label="Fullscreen"><svg viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/></svg></button>
+</nav>
+<script src="fullscreen.js?v=f0930a99e"></script><script src="three.js"></script><script src="setup.js?v=46af31075"></script><script src="explorer.js?v=e0b2d160c"></script><script src="ranger.js?v=171029388"></script><script src="pose.js?v=bedb0012a"></script><script src="forest.js?v=ae5eee1ae"></script><script src="ridge.js?v=9e8f471c6"></script><script src="trail.js?v=12e551e77"></script></body></html>
