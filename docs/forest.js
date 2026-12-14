@@ -120,6 +120,7 @@ function combine(p,start,end){
   const part=mesh(g,geo,m);part.castShadow=m===stoneMat||m===barkMat||m===timber
  }
  patches.push({g,start,end})
+ return g
 }
 function floorGeo(start,end){
  const n=40,rows=Math.ceil((end-start)*3),geo=new T.PlaneGeometry(1,1,n,rows),{position:p,uv}=geo.attributes,colors=[]
@@ -134,11 +135,12 @@ function floorGeo(start,end){
  geo.setAttribute('color',new T.Float32BufferAttribute(colors,3));geo.computeVertexNormals();return geo
 }
 // At the takeoff edge, light inlays show where the floor ends.
-for(const [lip,,kind] of gaps){
- if(kind)continue
+for(const [lip] of jumps){
+ const broken=breaks.some(([l])=>l===lip)
  const g=group(scene,trail(lip),altitude(lip)+.032,-lip+.095)
  for(let side of [-1,1]){
-  const stone=mesh(g,unit,shine,1.74*side,0,0,2.1,.025,.095);stone.castShadow=false
+  if(!broken)mesh(g,unit,shine,1.74*side,0,0,2.1,.025,.095).castShadow=false
+  else mesh(g,unit,shine,.45*side,0,0,.88,.049,.13).castShadow=false
   for(let i=0;i<2;i++){
    const arm=mesh(g,unit,shine,.18*side,0,i*.25+.13,.44,.028,.092)
    arm.rotation.y=-side*.57;arm.castShadow=false
@@ -233,11 +235,11 @@ if(!ridge)for(let start=-12;start<finish+14;start+=8){
  }
  combine(p,start,start+8)
 }
-if(!ridge)for(let s of practice?[finish]:later?[...flags.slice(1),finish]:[8,21,36,57,71,88,106,finish]){
+if(!ridge)for(let s of practice?[finish]:later||expert?[...flags.slice(1),finish]:[8,21,36,57,71,88,106,finish]){
  const p=new T.Group(),exit=s===finish
  for(let d of [-1,1]){
   column(p,trail(s)+d*3.54,altitude(s)-.27,s,exit?7:d===1?5:4)
-  if(exit||later||s===21||s===57||s===106){
+  if(exit||later||expert||s===21||s===57||s===106){
    column(p,trail(s)+d*4.9,-.45,s+1,5)
    for(let j=-2;j<=2;j++)cube(p,stoneMat,trail(s)+j*1.76,4.08+altitude(s),-s,1.76,.98,1.5)
    cube(p,greenMat,trail(s),4.61+altitude(s),-s,8.85,.19,1.7)
@@ -323,10 +325,57 @@ const animals=beastsAt.map(([s,d])=>{
  root.position.set(trail(s)+d,altitude(s),-s);root.rotation.y=d>0?PI:0;root.scale.setScalar(.065)
  return {root,snout,s}
 })
+// These asymmetric temple doors close one half of the trail. The striped
+// wall ends at the same lateral offset used by the crossing test. Lights
+// on both faces also point the way when a player goes back for a coin.
+const doors=gates.map(([d,side])=>{
+ const p=new T.Group(),wall=group(p,trail(d),altitude(d),-d)
+ const edge=gateEdge-.14,mid=(edge-3.62)*side/2,width=3.62+edge
+ const verdigris=mat(0x133c3c),alloy=mat(0xb06a31,21)
+ const signal=new T.MeshBasicMaterial({color:0x67ffdd})
+ const lacquer=mat(0x602117),rim=new T.MeshBasicMaterial({color:0xff782d})
+ for(let i=0;i<4;i++){
+  cube(wall,stoneMat,mid,i*.78+.26,0,width,.765,.78)
+  for(const dir of [-1,1]){
+   const x=mid+dir*side*(width*.5-.23)
+   cube(wall,verdigris,x,i*.78+.26,0,.42,.75,.96)
+   cube(wall,alloy,x,i*.78+.586,0,.46,.09,1)
+  }
+ }
+ for(const [y,w] of [[.1,.35],[2.94,.22],[3.14,.12]]){
+  cube(wall,stoneMat,mid,y,0,width+w,w+.025,1+w)
+  cube(wall,alloy,mid,y+w*.5,0,width+w+.045,.059,1.06+w)
+ }
+ const beam=edge*side
+ cube(wall,rim,beam,1.51,0,.075,2.66,.97)
+ cube(wall,verdigris,mid,1.55,0,width-.85,1.48,.86)
+ for(const face of [-1,1]){
+  const panel=group(wall,mid,1.55,face*.46)
+  cube(panel,lacquer,0,0,0,width-1.22,1.22,.069)
+  for(const dir of [-1,1])cube(panel,alloy,0,.63*dir,0,width-1.13,.067,.083)
+  for(const j of [-1,0,1])for(const dir of [-1,1]){
+   const arm=cube(panel,signal,j*.64,.21*dir,.061*face,.58,.135,.075)
+   arm.rotation.z=-dir*side*.94
+  }
+ }
+ // A bright threshold and two small inlays mark the traversable side.
+ const x=side*(edge+3.28)/2
+ cube(wall,verdigris,side*3.42,1.47,0,.38,3.14,.69)
+ for(const y of [.2,1.54,2.91])cube(wall,alloy,side*3.42,y,0,.48,.16,.8)
+ cube(wall,signal,side*3.22,1.54,0,.058,2.52,.72)
+ cube(wall,signal,x,.04,0,3.28-edge,.043,.15)
+ for(let j=0;j<2;j++)for(const dir of [-1,1]){
+  const z=d-1.1-j*.59
+  cube(p,signal,trail(z)+x+.24*dir,altitude(z)+.049,-z,.64,.042,.12).rotation.y=-dir*.61
+ }
+ return {d,side,g:combine(p,d-2,d+1)}
+})
 const planks=[]
 for(let [begin,end] of bridges){
  for(let j=0;j<(end-begin)*2;j++){
-  let s=begin+.25+.5*j,g=group(scene,trail(s),altitude(s),-s)
+  const s=begin+.25+.5*j
+  if(missingPlank(s))continue
+  const g=group(scene,trail(s),altitude(s),-s)
   cube(g,timber,0,-.12,0,bridgeWidth,.24,.465)
   for(let d of [-1,1])mesh(g,pipe,0x634522,d*(bridgeWidth/2-.24),-.16,0,.097,.57,.097).rotation.x=PI/2
   planks.push({s,g,age:0,begin})
@@ -485,6 +534,8 @@ function scenery(s){
  if(practice)updateCampScenery(s)
  for(let p of patches)p.g.visible=p.start<s+(ridge?(lite?42:53):lite?30:42)&&p.end>s-(abs(yaw)>1?37:8)
  for(let o of [...traps,...vines,...check,...trunks,...planks,...tokens])o.g.visible=!o.got&&abs(o.s-s)<30
+ // Hide a door as soon as the camera would look through its masonry.
+ for(const door of doors)if((s-door.d)*cos(yaw)>.05&&abs(s-door.d)<8)door.g.visible=false
  for(let o of trunks)if((s-o.s)*cos(yaw)>.12&&abs(s-o.s)<6.9)o.g.visible=false
  for(let o of tokens)if(o.g.visible){
   o.ring.rotation.y=.99*sin(t*2.2+o.s);o.g.position.y=o.height+.085*sin(t*3+o.s)
@@ -628,7 +679,7 @@ if(later){
  const tint=falls?0x38dcff:0xff6918,crystal=new T.MeshBasicMaterial({color:tint}),bloom=radial(tint,.76)
  bloom.blending=T.AdditiveBlending
  for(let d=4;d<finish+1;d+=9){
-  if(gaps.some(([l,u])=>l<d&&u>d))continue
+  if(gaps.some(([l,u])=>l<d&&u>d)||gates.some(([z])=>abs(z-d)<1.5))continue
   for(let side of [-1,1]){
    const holder=group(scene,trail(d)+side*3.09,altitude(d),-d)
    cube(holder,stoneMat,0,.52,0,.58,1.04,.58)

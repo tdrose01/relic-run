@@ -6,6 +6,9 @@ const sunspire=(()=>{
   from:lip-.34,to:end+1.34,lip,end,index,
   coins:tokens.filter(o=>o.s>lip&&o.s<end)
  }))
+ // Early trials allow one miss. Ice and eclipse flights demand every
+ // ring. Rings banked before a fall count toward the next attempt.
+ const quota=p=>expert?p.coins.length-(rank<6?1:0):0
  const phaseAt=(span,z)=>clip01((z-span.from)/(span.to-span.from))
  function envelope(span,z){
   const u=phaseAt(span,z)*PI
@@ -59,9 +62,13 @@ const sunspire=(()=>{
   g.bank=lag(g.bank,(lat*.073+.025*sin(t*2.7))*(1-flare),6.25,dt)
   if(s>=p.to){
    const n=p.coins.filter(o=>o.got).length
+   breeze(false);on=true;h=altitude(s);glide=null;lift=lat=0;grace=.115;speed=6.55
+   if(n<quota(p)){
+    hurt('Rings '+n+' / '+quota(p)+'  ·  Retry flight')
+    return
+   }
    toast(n===p.coins.length?'Perfect flight  ·  All '+p.coins.length+' rings':'Rings  ·  '+n+' / '+p.coins.length,1.4)
    if(n===p.coins.length){chime(784,784,.38,.055);chime(1175,1175,.45,.05,.12)}
-   breeze(false);on=true;h=altitude(s);glide=null;lift=lat=0;grace=.115;speed=6.55
   }
  }
  function cue(message,gap){
@@ -72,16 +79,19 @@ const sunspire=(()=>{
   $('heading').hidden=!!glide
   if(glide){
    const p=glide.span
-   textAt('courseName',coral?'Reef flight':p.index?'Summit flight':'Cloud flight')
+   const count=p.coins.filter(x=>x.got).length
+   textAt('courseName',expert?(count>=quota(p)?'Landing safe':'Target '+quota(p)) :coral?'Reef flight':p.index?'Summit flight':'Cloud flight')
    $('ringTally').classList.toggle('flash',t<tipUntil)
-   textAt('ringTally',p.coins.filter(x=>x.got).length+' / '+p.coins.length+' rings')
+   textAt('ringTally',count+' / '+p.coins.length+' rings')
    const next=p.coins.find(o=>!o.got&&o.s>s+.02)
+   if(!next&&count<quota(p))return 'Short of rings  ·  Retry at last flag'
    if(!next)return p.end-s<3?'Landing  ·  Keep running':'Glide to the far ledge'
    const delta=next.g.position.x-trail(next.s)-glide.x
    if(abs(delta)<.78)return 'On course  ·  Fly straight'
    return touchControls.matches?(delta>0?'Steer right  →':'←  Steer left'):(delta>0?'Steer right  ·  D or →':'Steer left  ·  A or ←')
   }
-  if(spans.some(p=>p.lip>=s&&p.lip-s<=8.6))return 'Run off the wing marks to glide'
+  const ahead=spans.find(p=>p.lip>=s&&p.lip-s<=8.6)
+  if(ahead&&!freeze)return expert?'Glide  ·  Catch '+quota(ahead)+' of '+ahead.coins.length+' rings':'Run off the wing marks to glide'
   if(message==='Jump across the water')return 'Jump across the gap'
   if(message==='Jump now!')return touchControls.matches?'Tap Jump now':'Jump now  ·  Space'
   return message
@@ -101,7 +111,7 @@ const sunspire=(()=>{
   const retry=$('retryFlag')
   retry.hidden=mode!=='pause'||freeze>0||!started
   textAt('retryFlag',missedFlight()?'Retry flight · Keep coins':'Retry from flag')
-  if(mode==='pause')textAt('detail',touchControls.matches?
+  if(mode==='pause'&&!expert)textAt('detail',touchControls.matches?
    'The wings open at a wing mark. Move the stick left and right to collect the ring coins. Missing a ring is safe.':
    'Hold W to run. Press Space to jump and '+rollKey+' to roll. Wings open at a wing mark. Steer with A and D or the arrows to collect ring coins.')
  }
@@ -109,6 +119,7 @@ const sunspire=(()=>{
   if(state!=='pause'||freeze>0)return
   const replay=missedFlight()
   if(replay)checkpoint=flags.findLastIndex(f=>f<replay.lip)
+  if(expert)record.retried=true
   neutral();reset();spawn();persist();primary();toast('Back at the flag  ·  Coins kept')
  }
  function pose(p){
@@ -530,8 +541,8 @@ const drawRidge=(()=>{
   patches.push({g:cloth,start:z,end:z})
  }
  const docks=gaps.filter(g=>g[2]==='glide').map(g=>g[0]-1.5)
- for(const z of outer?[4.6,...flags.slice(1),...docks,finish-3]:[4.6,30,37.5,70.3,105.7,141,149.3,188,208.6,221,245,257.2]){
-  const p=new T.Group(),dock=outer?docks.includes(z):z===37.5||z===149.3
+ for(const z of outer||expert?[4.6,...flags.slice(1),...docks,finish-3]:[4.6,30,37.5,70.3,105.7,141,149.3,188,208.6,221,245,257.2]){
+  const p=new T.Group(),dock=outer||expert?docks.includes(z):z===37.5||z===149.3
   for(const d of sides){
    const x=trail(z)+d*(dock?3.5:3.68),y=altitude(z),tall=z===4.6||z>finish-6
    const height=dock?1.96:tall?3.34:2.2
@@ -549,6 +560,7 @@ const drawRidge=(()=>{
    const width=side*(bridgeWidth*.5+.068)
    for(let i=0;i<7;i++){
     const z=mix(l,r,i/6),x=trail(z)+width
+    if(missingPlank(z))continue
     rod(p,timber,[x,-.32,-z],[x,1.02,-z],.071)
     for(let j=0;j<3;j++)mesh(p,pipe,ochre,x,.72+.066*j,-z,.088,.052,.088)
    }
@@ -556,6 +568,7 @@ const drawRidge=(()=>{
     let prev=null
     for(let i=0;i<=36;i++){
      const z=mix(l,r,i/36),x=trail(z)+width
+     if(missingPlank(z)){prev=null;continue}
      const pt=[x,y-(y<0?.03:.125)*sin((i%6)/6*PI),-z]
      if(prev)rod(p,y<0?timber:ochre,prev,pt,y<0?.063:.027)
      prev=pt
@@ -628,13 +641,7 @@ const summit=(()=>{
   yaw=pitch=inspect=closeUp=0
   $('hud').hidden=true
   tray.classList.add('summit')
-  const goals=[true,score===tokens.length,life===3&&!retried]
-  const won=goals.filter(Boolean).length
-  starsRow.hidden=false
-  starsRow.setAttribute('aria-label',won+' of 3 stars earned')
-  Array.from(starsRow.children).forEach((star,i)=>star.classList.toggle('lit',goals[i]))
   textAt('label',!nextStage&&campaign.every(id=>book[id]?.clear)?'Expedition complete':coral?'Pearl recovered':frost?'Iceheart recovered':eclipse?'Crown recovered':'Sunstone recovered')
-  textAt('detail',score+' / '+tokens.length+' coins   ·   '+life+(life===1?' heart':' hearts'))
   textAt('restart','Play again')
   frame(0)
  }
@@ -663,6 +670,8 @@ const summit=(()=>{
   camera.position.set(cx,cy+.12,-s+dist)
   camera.lookAt(cx,cy,-s)
   scenery(s)
+  // Any unclaimed coin between the camera and the hand would obscure the relic.
+  for(const token of tokens)if(token.s<s)token.g.visible=false
   prize.position.copy(palm)
   prize.position.y+=.293+.023*sin(phase*3.1)
   prize.scale.setScalar(.196+.058*rise)

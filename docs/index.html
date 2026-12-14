@@ -156,8 +156,57 @@ h2 button:hover{box-shadow:inset 0 0 0 1px #ffdf92}
  .new{grid-column:1/-1;width:auto}
  .island.new .pin{left:calc(var(--x) + 13.16%)}
 }
+/* A distinct scorebook and colour for the remixed campaign. */
+header{display:grid;grid-template-columns:1fr auto auto 1fr;gap:clamp(8px,1.6cqw,20px)}
+#difficulty{display:flex;align-items:stretch;background:#070f0f;border:1px solid #ead6aa50;padding:3px;border-radius:28px}
+#difficulty button{display:flex;align-items:center;justify-content:center;gap:.35em;min-height:34px;border:0;border-radius:24px;color:#c9dbd6;font:600 clamp(13px,1.4cqw,17px) system-ui;padding:.5em 1.1em;cursor:pointer;background:none}
+#difficulty #normalMode[aria-pressed=true]{color:#102820;background:linear-gradient(#9af2d3,#67c59c)}
+#difficulty #expertMode{color:#ffae83}
+#difficulty #expertMode[aria-pressed=true]{color:#301609;background:linear-gradient(#ffcd80,#ff814f)}
+#difficulty button:hover{box-shadow:inset 0 0 0 1px #efce8a}
+#difficulty svg{width:1.17em;height:1.17em;fill:currentColor}
+.expert{background:radial-gradient(ellipse at 50% 0%,#452419,#170f0d 62%,#090a09)}
+.expert .place{box-shadow:0 0 0 1px #ff945778,0 10px 46px #000a}
+.expert .island .pin,.expert #creek .pin{background:linear-gradient(#a74323,#53271d);border-color:#ffcd91}
+.expert h1 em,.expert .star,.expert .medal b{color:#ffad64}
+.expert .name small{font-variant-numeric:tabular-nums}
+.expert h2 button[aria-pressed=true]{background:linear-gradient(#ffda99,#ff9953)}
+@media(max-width:740px){
+ header{grid-template-columns:1fr auto auto auto}
+ #difficulty button{padding:.4em .72em}
+ #practiceLink{padding:.55em .7em}
+ #practiceLink kbd{display:none}
+}
+@media(max-width:575px) and (orientation:portrait),(max-width:479px){
+ header{grid-template-columns:1fr auto 1fr;gap:8px;margin-bottom:10px}
+ #difficulty{grid-column:1/-1;grid-row:2;justify-self:stretch}
+ #difficulty button{width:50%}
+ #practiceLink{justify-self:center}
+ .stats{justify-self:end}
+}
+@media(orientation:landscape) and (max-height:510px){
+ header{margin-bottom:5px}
+ #difficulty button{min-height:30px;padding:.35em .85em}
+}
+@media(orientation:landscape) and (min-width:480px) and (max-width:600px){
+ main{width:95vw}
+ header{gap:5px}
+ h1{font-size:14px}
+ .stats{font-size:13px;gap:.23em}
+ .stats #full{width:34px;height:34px}
+ #difficulty button{font-size:12px;padding:.32em .55em}
+ #practiceLink{padding:.45em .58em;font-size:12px}
+ #practiceLink svg{display:none}
+ .place{height:calc(100dvh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px) - 82px);aspect-ratio:auto}
+ footer{gap:8px;margin-top:6px;font-size:10px}
+}
 </style><link rel="stylesheet" href="fullscreen.css?v=83c9be83e">
-<main><header><h1><svg viewBox="0 0 40 34"><path fill="#ffbc2a" d="M0 7H40L32 16H8ZM6 18H34L28 24H12Z"/><path fill="#ffed89" d="M0 7H40L36 11H4Z"/><path d="M14 3H26L33 12L20 31L7 12Z" fill="#00dba2" style="stroke:#062028;stroke-width:2.4"/><path fill="#98ffe5" d="M14 5H24L17 12H9Z"/><path fill="#008675" d="M17 12H31L20 29Z"/></svg><strong>RELIC <em>RUN</em></strong></h1><a id="practiceLink" href="practice.html" aria-keyshortcuts="P" title="Learn to jump and roll with unlimited tries"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 21V3m0 1c5-4 11 4 16 0v10c-5 4-11-4-16 0M1 21h6"/></svg>Practice<kbd aria-hidden="true">P</kbd></a><div class="stats"><span class="star">★</span><span id="total"></span><button id="full" title="Fullscreen" aria-label="Fullscreen"><svg viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/></svg></button></div></header>
+<main><header><h1><svg viewBox="0 0 40 34"><path fill="#ffbc2a" d="M0 7H40L32 16H8ZM6 18H34L28 24H12Z"/><path fill="#ffed89" d="M0 7H40L36 11H4Z"/><path d="M14 3H26L33 12L20 31L7 12Z" fill="#00dba2" style="stroke:#062028;stroke-width:2.4"/><path fill="#98ffe5" d="M14 5H24L17 12H9Z"/><path fill="#008675" d="M17 12H31L20 29Z"/></svg><strong>RELIC <em>RUN</em></strong></h1>
+<div id="difficulty" role="group" aria-label="Difficulty">
+ <button id="normalMode">Normal</button>
+ <button id="expertMode" title="New routes, side gates and timed challenges"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M1 19 10 3l4 7 2-3 7 12H1zm6-3h6l-3-6z" fill-rule="evenodd"/></svg>Expert</button>
+</div>
+<a id="practiceLink" href="practice.html" aria-keyshortcuts="P" title="Learn to jump and roll with unlimited tries"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 21V3m0 1c5-4 11 4 16 0v10c-5 4-11-4-16 0M1 21h6"/></svg>Practice<kbd aria-hidden="true">P</kbd></a><div class="stats"><span class="star">★</span><span id="total" aria-live="polite"></span><button id="full" title="Fullscreen" aria-label="Fullscreen"><svg viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/></svg></button></div></header>
 <div class="place">
 <svg viewBox="0 0 1000 500" preserveAspectRatio="none" class="route" aria-hidden="true"><path id="trail" d="M100 235 Q202 124 300 197 Q396 305 500 235 Q592 132 700 197 Q792 301 900 214" fill="none" stroke="#1e1615bf" stroke-width="10" stroke-linecap="round" stroke-dasharray="1 18"/><use href="#trail" style="filter:brightness(15)" transform="translate(0 -2)"/></svg>
 <h2 aria-label="World map"><button id="firstMap">Levels 1–5</button><button id="outerMap">Levels 6–8</button></h2>
@@ -170,23 +219,24 @@ h2 button:hover{box-shadow:inset 0 0 0 1px #ffdf92}
 <a class="island new" style="--x:33.333%;--y:45%;--inset:22.5cqw;--accent:#a9ebff;--spot:#1b5790" id="frost" href="frost.html"><span class="pin">7</span><span class="name" data-id="LEVEL 07"><span>Frostspire</span><span class="medal"></span><small></small></span></a>
 <a class="island new" style="--x:66.666%;--y:45%;--inset:22.5cqw;--accent:#ffb473;--spot:#9c3818" id="eclipse" href="eclipse.html"><span class="pin">8</span><span class="name" data-id="LEVEL 08"><span>Eclipse Crown</span><span class="medal"></span><small></small></span></a>
 </div>
-<footer><div class="legend"><span class="star">★</span>Finish</div><div class="legend"><span class="star">★</span>Collect every coin</div><div class="legend"><span class="star">★</span>Keep all three hearts</div></footer>
+<footer><div class="legend"><span class="star">★</span>Finish</div><div class="legend"><span class="star">★</span>Collect every coin</div><div class="legend"><span class="star">★</span><span id="lastStar">Keep all three hearts</span></div></footer>
 </main>
-<script src="fullscreen.js?v=f0930a99e"></script>
+<script src="fullscreen.js?v=9c10a2e7b"></script>
+<script src="campaign.js?v=9143f4125"></script>
 <script>
-const progressKey='relic-run.expedition.1'
-function readBook(){
- let book
- try{book=JSON.parse(localStorage.getItem(progressKey))}catch{}
- if(!book?.jungle||!book.creek)book={jungle:{clear:true},creek:{}}
- return book
+const routes=campaign
+function selectMode(on){
+ if(expert===on)return
+ expert=on
+ const url=new URL(location.href)
+ if(on)url.searchParams.set('mode','expert')
+ else url.searchParams.delete('mode')
+ url.hash=''
+ history.replaceState(null,'',url)
+ refresh()
 }
-function writeBook(book){
- try{localStorage.setItem(progressKey,JSON.stringify(book));return true}catch{return false}
-}
-function stars(entry){return Number(!!entry.clear)+Number(!!entry.all)+Number(!!entry.perfect)}
-
-const routes=['jungle','creek','falls','temple','ridge','coral','frost','eclipse']
+document.getElementById('normalMode').onclick=()=>selectMode(false)
+document.getElementById('expertMode').onclick=()=>selectMode(true)
 function showMap(outer){
  document.querySelector('.place').classList.toggle('outer',outer)
  document.getElementById('firstMap').setAttribute('aria-pressed',!outer)
@@ -195,6 +245,11 @@ function showMap(outer){
 document.getElementById('firstMap').onclick=()=>showMap(false)
 document.getElementById('outerMap').onclick=()=>showMap(true)
 function refresh(){
+ document.body.classList.toggle('expert',expert)
+ document.getElementById('normalMode').setAttribute('aria-pressed',!expert)
+ document.getElementById('expertMode').setAttribute('aria-pressed',expert)
+ document.getElementById('practiceLink').href=modeLink('practice.html')
+ document.getElementById('lastStar').textContent=expert?'Beat par in one clean run':'Keep all three hearts'
  const book=readBook()
  showMap(location.hash==='#outer'||book.ridge?.clear===true||routes.slice(5).some(id=>book[id]?.trail||book[id]?.clear))
  const earned=routes.reduce((total,id)=>total+stars(book[id]||{}),0)
@@ -202,7 +257,11 @@ function refresh(){
  for(const id of routes){
    const entry=book[id]||{},n=stars(entry),link=document.getElementById(id)
    link.querySelector('.medal').innerHTML='<b>'+'★'.repeat(n)+'</b>'+'★'.repeat(3-n)
-   link.querySelector('small').textContent=entry.trail?'Resume at flag ›':entry.clear?'Play again ›':id==='ridge'?'Take flight ›':'Play in 3D ›'
+   link.href=modeLink(id+'.html')
+   const trial=entry.fastest?'Best '+raceTime(entry.fastest):'Par '+raceTime(parSeconds[id])
+   const action=entry.trail?'Resume':entry.clear?'Play again':id==='ridge'?'Take flight':'Play in 3D'
+   link.querySelector('small').textContent=(expert?(entry.trail?'Resume · ':'')+trial:action)+' ›'
+   link.setAttribute('aria-label',titles[routes.indexOf(id)]+', '+(expert?'Expert, '+trial:'Normal')+', '+n+' stars, '+action)
  }
 }
 refresh();addEventListener('pageshow',refresh)

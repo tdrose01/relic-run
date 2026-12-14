@@ -1,18 +1,5 @@
 const tau=2*Math.PI,clip01=n=>max(0,min(1,n)),mix=(a,b,f)=>a+(b-a)*f
 function ease(n){n=clip01(n);return n*n*(3-2*n)}
-const progressKey='relic-run.expedition.1'
-function readBook(){
- let book
- try{book=JSON.parse(localStorage.getItem(progressKey))}catch{}
- // The first release did not store victories. Carry over the player's reported clear.
- if(!book?.jungle||!book.creek)book={jungle:{clear:true},creek:{}}
- for(const id of campaign)book[id]??={}
- return book
-}
-function writeBook(book){
- try{localStorage.setItem(progressKey,JSON.stringify(book));return true}catch{return false}
-}
-function stars(entry){return Number(!!entry.clear)+Number(!!entry.all)+Number(!!entry.perfect)}
 function soundOn(){
  if(!window.AudioContext)return
  if(!audio)audio=new AudioContext()
