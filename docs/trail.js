@@ -38,8 +38,8 @@ $('rollKey').onchange=$('autoRoll').onchange=changeControls
 showControls()
 function textAt(id,value){if($(id).textContent!==value)$(id).textContent=value}
 if(!practice){
- $('chapter').textContent=['01   /   The expedition','02   /   River passage','03   /   The hidden valley','04   /   The caldera','05   /   Beyond the clouds'][rank]
- $('quest').textContent=['Recover the emerald at the ruins','Find the river shrine','Retrieve the moonstone','Claim the heart of the volcano','Glide to the temple of the sun'][rank]
+ $('chapter').textContent=['01   /   The expedition','02   /   River passage','03   /   The hidden valley','04   /   The caldera','05   /   Beyond the clouds','06   /   The reef', '07   /   The ice fields', '08   /   The final ascent'][rank]
+ $('quest').textContent=['Recover the emerald at the ruins','Find the river shrine','Retrieve the moonstone','Claim the heart of the volcano','Glide to the temple of the sun','Find the pearl beyond the reef', 'Fly to the iceheart', 'Recover the crown before nightfall'][rank]
  $('of').textContent='/ '+tokens.length
  for(let i=0;i<3;i++)$('hearts').insertAdjacentHTML('beforeend','<svg viewBox="0 0 24 24"><path d="M12 21C-9 8 6-2 12 6C18-2 33 8 12 21Z"/><path d="M4 10Q4 6 8 6" stroke="white"/></svg>')
 }
@@ -77,8 +77,8 @@ function start(fresh=false){
   // A direct link can replay the close-up without replacing the saved trail.
   if(r){a=trail(0);s=0;h=0;focus.set(a,h,0);base=0}
   state='intro';$('hud').hidden=true;$('film').hidden=false
-  textAt('caption',titles[rank]+'   /   '+['Dawn','Dusk','Midnight','The caldera','Sunrise'][rank])
-  textAt('line',['At dawn, Pico returned with a shard of emerald.','Pico found the second shrine across the creek.','Pico spotted a blue light behind the falls.','The firestone lies inside the volcano.','Pico found a pair of golden wings above the clouds.'][rank])
+  textAt('caption',titles[rank]+'   /   '+['Dawn','Dusk','Midnight','The caldera','Sunrise','High tide', 'Northern lights', 'Totality'][rank])
+  textAt('line',['At dawn, Pico returned with a shard of emerald.','Pico found the second shrine across the creek.','Pico spotted a blue light behind the falls.','The firestone lies inside the volcano.','Pico found a pair of golden wings above the clouds.','Pico spotted a pearl beyond the broken bridges.', 'The iceheart shines under the northern lights.', 'The last shrine opens during the eclipse.'][rank])
  }else{state='play';$('hud').hidden=false;if(r)toast('Trail resumed')}
 }
 function endIntro(){
@@ -283,7 +283,7 @@ function hud(){
  else if(bridges.some(([l,u])=>s>=l-5&&s<u))msg='Stay on the planks and keep moving'
  else if(rises.some(b=>b-s<4&&b>s))msg='Run up to the wall to climb'
  else if(animals.some(o=>o.s-s<5&&o.s>s))msg='Avoid the crocodile or jump over it'
- else if(s>=finish-6)msg=ridge?'Claim the sunstone':temple?'Touch the firestone':falls?'Touch the moonstone':'Touch the emerald'
+ else if(s>=finish-6)msg=coral?'Claim the pearl':frost?'Claim the iceheart':eclipse?'Claim the crown':ridge?'Claim the sunstone':temple?'Touch the firestone':falls?'Touch the moonstone':'Touch the emerald'
  if(ridge)msg=sunspire.cue(msg,gap)
  textAt('hint',msg);textAt('meters',(ridge?max(0,Math.ceil(finish-s)):Math.ceil(hypot(finish-s,trail(finish)-a)))+' m')
  $('title').style.opacity=elapsed<3&&!msg&&closeUp<.13&&(!ridge||checkpoint===0)?'1':'0'
@@ -329,7 +329,7 @@ function frame(now){
  if(state==='intro'){
   intro+=dt;t+=dt
   if(dt>0)tickPose(dt)
-  if(intro>2.6)textAt('line',['Follow him to the ruins and find the missing relic.','Cross before the last bridge sinks.','Roll under the swinging stones to reach the moonstone.','Watch the grates. Jump when they glow.','Run off the wing marks to glide. Steer through the rings.'][rank])
+  if(intro>2.6)textAt('line',['Follow him to the ruins and find the missing relic.','Cross before the last bridge sinks.','Roll under the swinging stones to reach the moonstone.','Watch the grates. Jump when they glow.','Run off the wing marks to glide. Steer through the rings.','Run straight into each vine to catch it.', 'Steer through the rings above the ice.', 'Roll beneath the stones. Jump over the fire.'][rank])
   if(intro>=5.8)endIntro()
  }else if(state==='play'){
   notice-=dt;if(notice<=0)textAt('toast','')

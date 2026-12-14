@@ -1,9 +1,11 @@
 'use strict'
 const $=id=>document.getElementById(id),cv=$('game'),chapter=location.pathname.split('/').pop().split('.')[0]
-const practice=chapter==='practice',ridge=chapter==='ridge'
+const coral=chapter==='coral',frost=chapter==='frost',eclipse=chapter==='eclipse'
+const outer=coral||frost||eclipse
+const practice=chapter==='practice',ridge=chapter==='ridge'||outer
 const creek=chapter==='creek',falls=chapter==='falls',temple=chapter==='temple',later=falls||temple
-const campaign=['jungle','creek','falls','temple','ridge'],rank=campaign.indexOf(chapter),nextStage=campaign[rank+1]
-const titles=['Emerald Jungle','Crocodile Creek','Moonlit Falls','Ember Temple','Sunspire Ridge']
+const campaign=['jungle','creek','falls','temple','ridge','coral','frost','eclipse'],rank=campaign.indexOf(chapter),nextStage=campaign[rank+1]
+const titles=['Emerald Jungle','Crocodile Creek','Moonlit Falls','Ember Temple','Sunspire Ridge','Coral Reach','Frostspire','Eclipse Crown']
 const T=THREE,V=T.Vector3,vec=(...v)=>new V(...v),scene=new T.Scene(),camera=new T.PerspectiveCamera(54,1,.07,115)
 const {sin,cos,abs,min,max,floor:F,PI,hypot}=Math,clamp=(n,a,b)=>min(b,max(a,n))
 let probe=document.createElement('canvas').getContext('webgl2')
@@ -40,6 +42,12 @@ if(ridge){
  fill.color.setHex(0xffeee2);fill.intensity=.96
  scene.fog=new T.FogExp2(0xffe7c9,.026)
 }
+if(outer){
+ sun.color.setHex(coral?0xfff6db:frost?0xd3ebff:0xff9852)
+ sky.color.setHex(coral?0xa8efff:frost?0x90caff:0xf1a3ac)
+ sky.groundColor.setHex(coral?0x4fa8aa:frost?0x607cca:0xc13724)
+ scene.fog.color.setHex(coral?0x8ddfe7:frost?0x97b8e4:0xb14333)
+}
 scene.background=scene.fog.color
 let audio,soundscape,muted=false,t=0,state='loading',held=null,glide=null,phase=0,on=true,life=3
 let drawWidth=0,drawHeight=0
@@ -59,7 +67,46 @@ addEventListener('resize',resize)
 if(window.ResizeObserver)new ResizeObserver(resize).observe(cv)
 resize()
 // Route distances in metres, lateral offsets relative to the trail centre.
+// Lay out the outer islands' coins around each traversal. Flight lanes
+// alternate across the trail, with six metres of runway on each end.
+function outerCourse(course){
+ const {finish,gaps,rises}=course, treasures=[]
+ for(let z=3;z<finish-2;z+=4){
+  if(!gaps.some(([l,r])=>z>=l-1&&z<=r+1)&&!rises.some(d=>abs(d-z)<1.6))treasures.push([z,0])
+ }
+ for(const [l,r,type] of gaps){
+  if(type==='glide'){
+   const count=1+Math.round((r-l-12)/10)
+   for(let i=0;i<count;i++)treasures.push([l+6+i*(r-l-12)/(count-1),[0,1.45,-1.5,1.55,-1.4][i]])
+  }else if(type==='bridge'){
+   for(let z=l+2;z<=r-1;z+=4)treasures.push([z,0])
+  }else treasures.push([(l+r)/2,0])
+ }
+ return {...course,pits:[],treasures:treasures.sort((a,b)=>a[0]-b[0])}
+}
 const courses={
+ coral:outerCourse({
+  finish:284,flags:[0,30,72,122,177,217,250],rises:[76,210],
+  trail:s=>1.52*sin(s*.131)+.53*sin(s*.234),
+  gaps:[[12,15.3],[22,25.4],[38,47,'vine'],[58,70,'bridge'],[86,95,'vine'],[106,115,'vine'],
+   [130,172,'glide'],[188,201,'bridge'],[225,234,'vine'],[258,261.4],[268,271.5]],
+  bars:[18,204,264],pendulums:[54,184,245,277]
+ }),
+ frost:outerCourse({
+  finish:314,flags:[0,30,88,127,165,229,265],rises:[113,252],
+  trail:s=>1.31*sin(s*.148)-.65*sin(s*.207),
+  gaps:[[14,17.45],[24,27.45],[38,82,'glide'],[99,102.5],[135,148,'bridge'],[154,157.45],
+   [173,225,'glide'],[240,249,'vine'],[277,280.45],[287,290.5],[297,300.5]],
+  bars:[20,150,283,303],pendulums:[10,95,106,236,273,293]
+ }),
+ eclipse:outerCourse({
+  finish:342,flags:[0,36,94,133,175,241,284,315],rises:[126,276],
+  trail:s=>1.64*sin(s*.121)+.49*sin(s*.267),
+  gaps:[[18,21.4],[28,31.5],[44,86,'glide'],[106,109.45],[141,150,'vine'],[165,168.45],
+   [183,235,'glide'],[257,269,'bridge'],[292,295.5],[302,305.5],[323,326.5]],
+  bars:[24,113,253,298,329],pendulums:[14,102,161,288,319],
+  vents:[8,119,156,248,310,335]
+ }),
  ridge:{
   finish:260,flags:[0,31,72,107,142,189,220],rises:[103,210],
   trail:s=>1.48*sin(s*.134)-.54*sin(s*.239),
