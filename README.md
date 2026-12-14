@@ -35,3 +35,17 @@ The `docs/` directory contains the complete static game. In **Settings → Pages
 - [Explorer model and movement references](docs/expedition/credits.txt)
 - [Three.js license](docs/three-license)
 - [Outfit typeface license](docs/ofl)
+
+## Verify a release
+
+Run `python3 tests/check_site.py` to check local files, links and versioned assets. Pass `--url` followed by the published project URL to compare every served file against the checkout.
+
+With the local server running, run the browser tests from another terminal. They check touch fullscreen, rotation, and the return to the world map, then open all five chapters and practice.
+
+```sh
+python3 -m pip install playwright
+python3 -m playwright install chromium
+python3 tests/browser.py
+```
+
+The browser tests also accept a published site URL as their first argument.
