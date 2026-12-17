@@ -63,6 +63,32 @@ def check(browser, site):
     page.locator("#runLevel").wait_for(state="detached")
     assert "quality=performance" in page.locator("#jungle").get_attribute("href")
     assert page.evaluate("!!document.fullscreenElement")
+    # Verify a fully extended jump from the close chase camera. The first
+    # grate is burning as the explorer clears it on this fixed trajectory.
+    page.goto(site + "temple.html?quality=cinematic")
+    page.wait_for_function("state !== 'loading'", polling=100)
+    peak, clearance, fades, hearts = page.evaluate("""() => {
+      endIntro()
+      keys.add('KeyW')
+      let peak=0, clearance=1, jumped=false, fades=[]
+      for(let i=0;i<100;i++){
+        if(s>=vents[0]-2.51&&!jumped){action('Space'); jumped=true}
+        for(let j=0;j<2;j++){t+=1/120;step(1/120)}
+        moveActor();view(1/60);updateRuins(s)
+        camera.updateMatrixWorld()
+        if(jumped&&!on){
+          peak=max(peak,h)
+          const hat=bones.head.localToWorld(vec(0,.23,0)).project(camera)
+          clearance=min(clearance,(1-hat.y)*.5)
+        }
+        const jet=fireJets[0]
+        if(jet.burst.visible&&jet.aura.material.opacity<.887)fades.push(jet.aura.material.opacity)
+      }
+      return [peak,clearance,fades,life]
+    }""")
+    assert peak > 1.5 and clearance > .05 and hearts == 3, (peak, clearance, hearts)
+    assert len(fades) > 3 and all(a > b for a, b in zip(fades, fades[1:])), fades
+    print(f"Jump clearance {clearance:.1%}, {len(fades)} frames of trailing fire.")
     assert not errors, errors
     page.close()
     print("Cinematic, Performance, Auto, fullscreen, progress and shared links passed.")

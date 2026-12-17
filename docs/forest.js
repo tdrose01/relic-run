@@ -726,7 +726,7 @@ const fireJets=vents.map(d=>{
  }
  const aura=mesh(burst,flat,radial(0xff6512,.89),0,.57,0,9,2.9);aura.material.blending=T.AdditiveBlending
  aura.castShadow=false
- return {d,g,bed,burst}
+ return {d,g,bed,burst,aura}
 })
 // Streamers of spray at the falls and glowing crystal pillars at the temple.
 const lanterns=[]
@@ -779,12 +779,17 @@ function updateRuins(distance){
   arm.rotation.z=swingAngle(d)
   shadow.position.x=3.84*sin(arm.rotation.z)
  }
- for(let {d,g,bed,burst} of fireJets){
+ for(let {d,g,bed,burst,aura} of fireJets){
   g.visible=abs(d-distance)<27
   if(!g.visible)continue
   let {warning,heat}=ventState(d)
   bed.color.setHex(heat>.05?0xffc547:warning?sin(14*t)>0?0xff6400:0xffb02a:0x5a2a23).multiplyScalar(heat>.05||warning?12:3)
-  burst.visible=heat>.01&&(d-distance)*cos(yaw)>-.75;burst.scale.y=max(.01,heat)
+  // Clear the foreground only once the full-width grate is behind
+  // the runner. The leading edge and ventState still drive collisions.
+  const clearance=ease(((d-distance)*cos(yaw)+2.2)/1.65)
+  burst.visible=heat*clearance>.01
+  burst.scale.y=max(.01,heat*clearance)
+  aura.material.opacity=.89*clearance
 
  }
  for(let {d,stone,glow} of lanterns){

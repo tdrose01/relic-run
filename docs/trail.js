@@ -413,9 +413,12 @@ function view(dt){
  // Frame the runner more closely on clear ground. Keep the elevated
  // view for jumps, bridges, portrait screens and camera inspection.
  const chase=!practice?u*(1-approach)*(1-soaring)*(1-closeUp)*timed(camera.aspect,.85,1.45):0
+ // On open ground a full jump can lift the hat above the close
+ // chase frame. Raise the camera and its target together at the apex.
+ const liftView=held||climb||glide?0:.427*chase*ease((h-base-.13)/1.44)
  radius-=chase*(1.31+min(.72,abs(speed)*.11))
  let height=mix(1.582,2.46,u)+min(.74,abs(speed)*.1)+.96*approach-chase*(.585+min(.56,abs(speed)*.086))
- height=mix(height+1.71*soaring,1.6,closeUp)+pitch*(1-.76*closeUp)
+ height=mix(height+1.71*soaring,1.6,closeUp)+pitch*(1-.76*closeUp)+liftView
  if(s>4&&state!=='intro'){
   for(let r=.5;r<radius;r+=.2){
    const back=s-cos(angle)*r
@@ -425,7 +428,7 @@ function view(dt){
  radius=max(mix(2.28,near,max(closeUp,portrait)),radius)
  camera.position.set(focus.x-sin(angle)*radius,focus.y+height,focus.z+cos(angle)*radius)
  const forward=2*u*(1-closeUp)+.74*soaring,aim=mix(mix(1.24,1.025,u),1.51,max(portrait,closeUp))+.37*soaring
- camera.lookAt(focus.x+sin(angle)*forward,focus.y+aim,focus.z-cos(angle)*forward)
+ camera.lookAt(focus.x+sin(angle)*forward,focus.y+aim+liftView,focus.z-cos(angle)*forward)
  let q=state==='intro'?intro:6+elapsed
  const narrow=timed(camera.aspect,1.12,.51)*portrait
  pico.scale.setScalar(.84-.36*portrait-.121*narrow)
