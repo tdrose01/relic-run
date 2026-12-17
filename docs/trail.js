@@ -163,7 +163,7 @@ function panel(mode){
 }
 function primary(){
  if(state==='won'){
-  if(practice)location.href=expertLink?'creek.html?mode=expert':'creek.html'
+  if(practice)location.href=modeLink('creek.html',expertLink)
   else location.href=nextStage?modeLink(nextStage+'.html'):modeLink('./')+(expert?'#outer':'')
   return
  }

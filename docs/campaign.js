@@ -6,7 +6,13 @@ const titles=['Emerald Jungle','Crocodile Creek','Moonlit Falls','Ember Temple',
 const parSeconds={jungle:31,creek:35,falls:39,temple:42,ridge:46,coral:50,frost:54,eclipse:60}
 const expertLink=new URLSearchParams(location.search).get('mode')==='expert'
 let expert=expertLink&&!location.pathname.endsWith('/practice.html')
-function modeLink(path){return path+(expert?'?mode=expert':'')}
+// Preserve the release selected by a shared play link across page loads.
+function modeLink(path,hard=expert){
+ const query=new URLSearchParams(),version=new URLSearchParams(location.search).get('v')
+ if(hard)query.set('mode','expert')
+ if(version)query.set('v',version)
+ return path+(query.toString()?'?'+query:'')
+}
 function progressKey(){return expert?'relic-run.expert.1':'relic-run.expedition.1'}
 function readBook(){
  let book

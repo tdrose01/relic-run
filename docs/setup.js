@@ -5,13 +5,13 @@ const outer=coral||frost||eclipse
 const practice=chapter==='practice',ridge=chapter==='ridge'||outer
 const creek=chapter==='creek',falls=chapter==='falls',temple=chapter==='temple',later=falls||temple
 const rank=campaign.indexOf(chapter),nextStage=campaign[rank+1]
-if(expertLink){
- for(const link of document.querySelectorAll('a[href="./"]'))link.href='./?mode=expert'+(outer?'#outer':'')
+for(const link of document.querySelectorAll('a[href="./"]')){
+ link.href=modeLink('./',expertLink)+(expertLink&&outer?'#outer':'')
 }
 if(expert){
  document.body.classList.add('expert')
  const fallback=$('loading').querySelector('a')
- if(fallback){fallback.href='./?mode=expert'+(outer?'#outer':'');fallback.textContent='World map'}
+ if(fallback){fallback.textContent='World map'}
  document.title='Expert · '+document.title
 }
 const T=THREE,V=T.Vector3,vec=(...v)=>new V(...v),scene=new T.Scene(),camera=new T.PerspectiveCamera(54,1,.07,115)

@@ -188,6 +188,11 @@ for(let i=1;i<banks.length;i++){
  combine(p,a,b)
 }
 function foliage(p,i,a,h,s,w,height,angle,tint){
+ // Keep foreground fronds clear of the first pair of fire bowls.
+ if(causeway&&i!==4&&s<6&&height>1){
+  height*=.55
+  w*=.56
+ }
  const geo=new T.PlaneGeometry(w,height),uv=geo.attributes.uv,c=[]
  let reverse=random()<.5
  for(let j=0;j<4;j++){
@@ -238,7 +243,7 @@ function parapet(p,start,side){
   const d=start+j+.5
   if(gaps.some(([l,u])=>d>l-.6&&d<u+.6)||rises.some(r=>abs(r-d)<.6))continue
   const wear=sin(d*.67+side*2)+.55*sin(d*1.31)
-  const courses=creek&&side<0?1:wear<-.98?0:wear<-.5?1:wear<.54?2:wear<1.15?3:4
+  const courses=creek&&side<0?1:wear<-.98?0:wear<-.5?2:wear<.54?3:wear<1.15?4:5
   const angle=Math.atan(trail(d+.5)-trail(d-.5))
   const x=trail(d)+side*3.49,y=altitude(d)
   for(let k=0;k<courses;k++){
@@ -275,7 +280,7 @@ if(!ridge)for(let start=-12;start<finish+14;start+=8){
    let i=r<3.25?3:pick([0,1,2,3,0,2]),h=(r-1.95)*range(.27,.84)
    if(creek&&d<0&&r>3.25)a-=8
    else if(causeway&&r<3.25)h*=.66
-   else if(causeway)a+=d*.68
+   else if(causeway)a+=d*1.38
    foliage(p,i,a,altitude(s)-.07,s,h*range(1,1.73),h,-d*range(0,1.28),range(.52,1.15))
   }
   if(causeway)parapet(p,start,d)
@@ -716,6 +721,51 @@ const fireSheet=new T.ShaderMaterial({
   #include <colorspace_fragment>
  }`
 })
+// Ceremonial gates frame the run without crossing the playable lane.
+// The fire bowls use the vent animation with a narrower, tapered plume.
+if(causeway){
+ const flame=fireSheet.clone()
+ flame.uniforms.clock=clock
+ flame.fragmentShader=flame.fragmentShader.replace('v.x*23.', 'v.x*4.')
+  .replace('float height=','float height=-1.64*abs(v.x-.5)+')
+ const halo=radial(0xff7517,.54)
+ halo.blending=T.AdditiveBlending
+ const bronze=new T.MeshStandardMaterial({color:0x743721,roughness:.52})
+ const bowl=new T.CylinderGeometry(.46,.24,.28,12)
+ const seal=new T.TorusGeometry(.4,.075,6,20)
+ for(const d of [5,...flags.slice(1).map(z=>z+4)]){
+  if(d>finish-5||gaps.some(([l,u])=>d>l-2&&d<u+2)||rises.some(r=>abs(d-r)<2))continue
+  const p=new T.Group(),x=trail(d),y=altitude(d)
+  for(const side of [-1,1]){
+   const a=x+side*3.89
+   cube(p,stoneMat,a,y-1,-d,1.86,2.26,1.84)
+   for(let j=0;j<7;j++){
+    const w=j===0||j===6?1.68:1.39
+    mesh(p,masonry,stoneMat,a,y+.32+j*.64,-d,w,.68,1.38)
+   }
+   for(const h of [.62,3.89,4.42])cube(p,brass,a,y+h,-d,1.7,.073,1.48)
+   for(let k=0;k<3;k++){
+    cube(p,bronze,a+side*(k-1)*.36,y+2.25,-d+.7,.22,2.94,.12)
+   }
+   mesh(p,bowl,bronze,a,y+1.58,-d+1,.98,1,.98)
+   cube(p,brass,a,y+1.72,-d+1,.87,.065,.72)
+   for(const theta of [-.65,.65]){
+    mesh(p,flat,flame,a,y+2.46,-d+1,1.07,1.54).rotation.y=theta
+   }
+   mesh(p,flat,halo,a,y+2.14,-d+1.36,3.1,3.1)
+  }
+  for(let j=-4;j<=4;j++){
+   mesh(p,masonry,stoneMat,x+j*1.1,y+4.87,-d,1.13,.87,1.5)
+   cube(p,greenMat,x+j*1.1,y+5.32,-d,1.11,.16,1.72)
+  }
+  cube(p,brass,x,y+4.54,-d+.76,9.73,.073,.08)
+  for(let k=0;k<3;k++)cube(p,stoneMat,x,y+5.56+k*.33,-d,6.9-1.65*k,.35,1.36)
+  mesh(p,masonry,bronze,x,y+5.09,-d+.86,1.22,1.22,.23).rotation.z=PI/4
+  mesh(p,seal,brass,x,y+5.09,-d+1.03)
+  mesh(p,gem,shine,x,y+5.09,-d+1.06,.15,.29,.1)
+  combine(p,d-1,d+1)
+ }
+}
 const fireJets=vents.map(d=>{
  const g=group(scene,trail(d),altitude(d)+.045,-d)
  const bed=new T.MeshBasicMaterial()
