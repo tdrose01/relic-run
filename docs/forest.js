@@ -47,25 +47,34 @@ const paving=`
  float face=smoothstep(.009-aa,.023+aa,seam);
  float bevel=(1.-smoothstep(.018,.055+aa,seam))*face;
  vec3 grain=texture2D(blocks,wp.xz*.39).rgb;
- vec3 stone=mix(grain, diffuseColor.rgb,.32)*vec3(1.52,1.14,.93)*(.82+.47*tint);
+ vec3 stone=mix(grain, diffuseColor.rgb,.32)*${frost?'vec3(.83,1.3,1.87)':falls?'vec3(.78,1.06,1.46)':eclipse?'vec3(.85,.57,.57)':coral?'vec3(1.7,1.52,1.23)':'vec3(1.54,1.09,.87)'}*(.82+.47*tint);
  stone*=.33+.67*face+bevel*(rim.x<rim.y?.5-uv.x:.62-uv.y);
  vec3 eye=normalize(cameraPosition-wp);
- float sheen=pow(max(0.,dot(eye,normalize(vec3(.31,.43,1.)))),14.);
- stone+=vec3(1.,.78,.51)*sheen*light*light*(.05+.38*grit)*face;
+ float sheen=pow(max(0.,dot(eye,reflect(-normalize(sunlight),vec3(0.,1.,0.)))),14.);
+ stone+=${frost||falls?"vec3(.53,.78,1.)":"vec3(1.,.78,.51)"}*sheen*light*light*(.04+.21*grit)*face;
+ // Use the height of the mortar lip and fine mineral grain for a
+ // view-dependent highlight, with a smooth fade into the distance.
+ float relief=face*.036+dot(grain,vec3(.012))+.005*grit;
+ vec3 px=dFdx(wp),py=dFdy(wp);
+ vec3 normalRock=normalize(cross(px+vec3(0.,dFdx(relief),0.),py+vec3(0.,dFdy(relief),0.)));
+ vec3 key=normalize(sunlight);
+ float spec=pow(max(0.,dot(normalRock,normalize(eye+key))),24.);
+ stone*=.74+.7*max(0.,dot(normalRock,key));
+ stone+=${falls||frost?'vec3(.36,.63,.98)':'vec3(.89,.66,.4)'}*spec*.58*light*face*(1.-smoothstep(5.,18.,length(cameraPosition-wp)));
  float border=smoothstep(2.04,3.28,abs(vColor.b)+.23*grit);
  diffuseColor.rgb=mix(stone*vColor.r,diffuseColor.rgb,border);
 `
 function dapple(m,ground=false){
  m.customProgramCacheKey=()=>ground?'trail':'leafLight'
  m.onBeforeCompile=shader=>{
-  Object.assign(shader.uniforms,{flecks:{value:flecks},clock,moss:{value:tiles[1]},blocks:{value:tiles[0]}})
+  Object.assign(shader.uniforms,{flecks:{value:flecks},clock,moss:{value:tiles[1]},blocks:{value:tiles[0]},sunlight:{value:sunlight}})
   shader.vertexShader='varying vec3 wp;\n'+shader.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\nwp=(modelMatrix * vec4(transformed,1.)).xyz;')
-  shader.fragmentShader='varying vec3 wp; uniform sampler2D flecks,moss,blocks; uniform float clock;\n'+shader.fragmentShader.replace('#include <color_fragment>',`
+  shader.fragmentShader='varying vec3 wp; uniform vec3 sunlight; uniform sampler2D flecks,moss,blocks; uniform float clock;\n'+shader.fragmentShader.replace('#include <color_fragment>',`
   vec2 v=wp.xz+wp.y*vec2(.74,.7);
   float light=texture2D(flecks,v*.088+vec2(.004*sin(clock+v.x),.005*cos(clock*.7+v.y))).r;
   ${ground?`float edge=smoothstep(.19,.9,vColor.g + .72*texture2D(moss,v*.28).g+.27*texture2D(flecks,v*.44).r-.33);
   diffuseColor.rgb=mix(diffuseColor.rgb*vec3(1.21,1.14,.96),texture2D(moss,v*.42).rgb*${temple||eclipse?"vec3(.38,.18,.11)":"vec3(.65,.95,.65)"},edge)*vColor.r;`:'#include <color_fragment>'}
-  ${ground&&causeway?paving:''}
+  ${ground&&!practice?paving:''}
   diffuseColor.rgb*=mix(vec3(.36,.43,.50),vec3(1.36,1.26,1.03),light);
   `)
  }
@@ -73,6 +82,14 @@ function dapple(m,ground=false){
 }
 const earthMat=dapple(new T.MeshLambertMaterial({map:path,vertexColors:true}),true)
 const stoneMat=dapple(new T.MeshLambertMaterial({map:tiles[0],color:0xc1bfac})),barkMat=dapple(new T.MeshLambertMaterial({map:tiles[2],color:0x998d79})),timber=dapple(new T.MeshLambertMaterial({map:tiles[3]}))
+if(!practice){
+ stoneMat.bumpMap=stoneMat.map
+ stoneMat.bumpScale=.105
+ timber.bumpMap=tiles[3]
+ timber.bumpScale=.055
+ barkMat.bumpMap=tiles[2]
+ barkMat.bumpScale=.12
+}
 const greenMat=dapple(new T.MeshLambertMaterial({map:tiles[1],color:0x739e63}))
 const leafMat=new T.MeshBasicMaterial({map:plants,alphaTest:.39,side:T.DoubleSide,vertexColors:true})
 const crownMat=new T.MeshBasicMaterial({map:crown,alphaTest:.36,side:T.DoubleSide,vertexColors:true})
@@ -112,7 +129,7 @@ if(later){
 if(ridge){
  earthMat.color.setHex(coral?0xffeac9:frost?0xc1dfff:eclipse?0x9d7479:0xddcec1)
  greenMat.color.setHex(frost?0xbce9ff:eclipse?0xb34624:0xa6ac75)
- stoneMat.map=path;stoneMat.color.setHex(frost?0x88acd6:eclipse?0x5c495b:0xb2a69c)
+ stoneMat.map=stoneMat.bumpMap=path;stoneMat.color.setHex(frost?0x88acd6:eclipse?0x5c495b:0xb2a69c)
 }
 const black=new T.MeshBasicMaterial({color:0x100d08}),shine=new T.MeshBasicMaterial({color:0xffce62})
 const bgPanel=mesh(scene,new T.PlaneGeometry(1,1),new T.MeshBasicMaterial({map:panorama,fog:false}),0,0,0,190,100,1);bgPanel.castShadow=false;bgPanel.renderOrder=15
@@ -302,7 +319,7 @@ if(!ridge)for(let s of practice?[finish]:later||expert?[...flags.slice(1),finish
 }
 // Moving landmarks and hazards
 const contact=mesh(scene,flat,radial(0x130903,.87),0,0,0,1.45,1.13);contact.castShadow=false;contact.rotation.x=-PI/2
-const lightHalo=radial(0xffb413,.47);lightHalo.blending=T.AdditiveBlending
+const lightHalo=radial(0xffb413,.21);lightHalo.blending=T.AdditiveBlending
 const brass=new T.MeshPhongMaterial({color:0xffbc35,emissive:0x994209,shininess:29})
 const tokens=treasures.map(([s,d])=>{
  const gap=gaps.find(([a,b])=>s>a&&s<b),height=altitude(s)+(gap&&gap[2]!=='bridge'?1.66:.9)
@@ -438,28 +455,39 @@ mesh(prize,gem,new T.MeshPhongMaterial({color:coral?0xfffafa:frost?0x62eeff:ecli
 mesh(prize,new T.TorusGeometry(.89,.043,8,36),shine)
 mesh(prize,flat,radial(ridge?0xffe474:temple?0xff9220:falls?0x1dbbff:0x6bffdf,.65),0,0,-.2,4,4)
 const river=mesh(scene,new T.PlaneGeometry(54,finish+60),new T.ShaderMaterial({
- transparent:later,depthWrite:!later,
- uniforms:{clock,view:{value:panorama}},
+ transparent:later||outer,depthWrite:!later&&!outer,
+ uniforms:{clock,stone:{value:tiles[0]},sunlight:{value:sunlight},view:{value:panorama}},
  vertexShader:`varying vec2 world;void main(){vec4 w=modelMatrix*vec4(position,1.);world=w.xz;gl_Position=projectionMatrix*viewMatrix*w;}`,
- fragmentShader:`uniform sampler2D view;uniform float clock;varying vec2 world;
+ fragmentShader:`uniform vec3 sunlight;uniform sampler2D view,stone;uniform float clock;varying vec2 world;
  void main(){vec2 p=world;float wave=sin(12.*p.y+clock*2.+cos(p.x*4.))+sin(31.*p.y-clock*2.+p.x*6.);
  vec3 water=texture2D(view,vec2(.5+.3*sin(p.x*.21)+.01*wave,.068+.038*sin(p.y*3.)+.017*wave)).rgb;
  vec3 reflection=texture2D(view,vec2(.5+.4*sin(p.x*.14),.57+.21*sin(p.y*.42)+.05*wave)).rgb;
- ${temple||eclipse?`float crack=smoothstep(.14,1.65,wave+sin(2.*p.x+p.y+clock)*.74);
- gl_FragColor=vec4(water*.8+vec3(.38,.016,.001)+vec3(1.,.32,.011)*crack,1.);`:
- causeway?`vec3 eye=normalize(cameraPosition-vec3(p.x,-.82,p.y));
+ ${temple||eclipse?`// Two slowly advected layers separate bright fissures from the dark crust.
+ vec2 drift=p*.106+vec2(clock*.014,sin(p.x*.73+clock*.3)*.045);
+ vec3 rock=texture2D(stone,drift).rgb;
+ float flow=texture2D(stone,drift.yx*2.4-vec2(.025*clock,0.)).g;
+ float heat=rock.g+.44*flow+.025*sin(p.y*2.+clock);
+ float crack=1.-smoothstep(.064,.112,heat);
+ vec3 lava=mix(vec3(.073,.006,.004)+rock*.28,vec3(.93,.054,.002),crack);
+ lava+=vec3(1.38,.55,.04)*(1.-smoothstep(.021,.069,heat));
+ gl_FragColor=vec4(lava,1.);`:
+ !practice?`vec3 eye=normalize(cameraPosition-vec3(p.x,${coral?"-3.1":"-.82"},p.y));
  float fresnel=pow(1.-abs(eye.y),3.);
+ wave*=1.-.78*smoothstep(8.,29.,distance(p,cameraPosition.xz));
  vec3 surface=normalize(vec3(.042*sin(p.x*9.+p.y*5.+clock),1.,.052*wave));
  vec3 mirror=reflect(-eye,surface);
  vec2 skyUV=vec2(.5+mirror.x*.39,.45+mirror.y*.47);
  vec3 sky=texture2D(view,skyUV).rgb;
- float sparkle=pow(max(0.,dot(mirror,normalize(vec3(-.34,.42,-1.)))),160.);
+ float sparkle=pow(max(0.,dot(mirror,normalize(sunlight))),160.);
  gl_FragColor=vec4(mix(vec3(.013,.122,.117)+water*.22,sky,.21+.67*fresnel)+sparkle*vec3(2.,1.67,1.1),1.);`:
  'gl_FragColor=vec4(water*.65+reflection*.34+vec3(.018,.09,.08)+smoothstep(1.72,2.,wave)*.57,1.);'}
+ ${outer?`float shore=1.-smoothstep(15.,26.8,abs(p.x));
+ gl_FragColor.a=shore*(1.-smoothstep(11.,37.,distance(p,cameraPosition.xz)));
+ if(gl_FragColor.a<.004)discard;`:''}
  ${later?'gl_FragColor.a=1.-smoothstep(8.,22.,distance(p,cameraPosition.xz));':''}
  #include <colorspace_fragment>
  }`
-}),0,-.82,-finish/2);river.rotation.x=-PI/2;river.castShadow=false;river.renderOrder=later?-2:14
+}),0,-.82,-finish/2);river.rotation.x=-PI/2;river.castShadow=false;river.renderOrder=outer?1:later?-2:14
 const motes=new T.BufferGeometry(),specks=[]
 for(let i=0;i<290;i++)specks.push(range(-5,5),range(.18,5),range(-22,14))
 motes.setAttribute('position',new T.Float32BufferAttribute(specks,3))
@@ -652,7 +680,7 @@ function scenery(s){
  }
  if(temple){let p=motes.attributes.position;for(let i=0;i<p.count;i++)p.setY(i,(p.getY(i)+.01)%5);p.needsUpdate=true}
  prize.rotation.y=t*1.5;prize.position.y=1.46+.19*sin(t*3)
- if(causeway)sun.position.set(trail(s)-7,10,-s-21)
+ if(!practice)sun.position.set(trail(s),0,-s-3).add(sunlight)
  else sun.position.set(trail(s)-11,17,-s-12)
  sun.target.position.set(trail(s),0,-s-3)
  bgPanel.quaternion.copy(camera.quaternion);bgPanel.position.copy(camera.position).add(vec(0,later?-4:8,-68).applyQuaternion(camera.quaternion))
@@ -668,7 +696,7 @@ for(let i=0;i<32768;i++){
  imageData.data.set([255,228,166,48*power],4*i)
 }
 beamCtx.putImageData(imageData,0,0)
-const sunray=new T.MeshBasicMaterial({color:falls?0x7abaff:temple?0xff580c:0xffffff,map:new T.CanvasTexture(lightTex),blending:T.AdditiveBlending,transparent:true,opacity:.82,fog:false,depthWrite:false,side:T.DoubleSide})
+const sunray=new T.MeshBasicMaterial({color:falls?0x7abaff:temple?0xff580c:0xffffff,map:new T.CanvasTexture(lightTex),blending:T.AdditiveBlending,transparent:true,opacity:.43,fog:false,depthWrite:false,side:T.DoubleSide})
 if(!ridge)for(let d=4;d<finish;d+=12.7){
  let b=mesh(scene,flat,sunray,trail(d)-.68,3.64,-d,4.6,12)
  b.rotation.z=.66;b.castShadow=false
@@ -728,7 +756,7 @@ if(causeway){
  flame.uniforms.clock=clock
  flame.fragmentShader=flame.fragmentShader.replace('v.x*23.', 'v.x*4.')
   .replace('float height=','float height=-1.64*abs(v.x-.5)+')
- const halo=radial(0xff7517,.54)
+ const halo=radial(0xff7517,.28)
  halo.blending=T.AdditiveBlending
  const bronze=new T.MeshStandardMaterial({color:0x743721,roughness:.52})
  const bowl=new T.CylinderGeometry(.46,.24,.28,12)
@@ -783,7 +811,7 @@ const fireJets=vents.map(d=>{
 // Streamers of spray at the falls and glowing crystal pillars at the temple.
 const lanterns=[]
 if(later){
- const tint=falls?0x38dcff:0xff6918,crystal=new T.MeshBasicMaterial({color:tint}),bloom=radial(tint,.76)
+ const tint=falls?0x38dcff:0xff6918,crystal=new T.MeshBasicMaterial({color:tint}),bloom=radial(tint,.26)
  bloom.blending=T.AdditiveBlending
  for(let d=4;d<finish+1;d+=9){
   if(gaps.some(([l,u])=>l<d&&u>d)||gates.some(([z])=>abs(z-d)<1.5))continue

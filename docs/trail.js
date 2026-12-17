@@ -412,9 +412,9 @@ function view(dt){
  radius+=soaring*(1.67+clamp(1-camera.aspect,0,.7)*4.4)
  // Frame the runner more closely on clear ground. Keep the elevated
  // view for jumps, bridges, portrait screens and camera inspection.
- const chase=causeway?u*(1-approach)*(1-closeUp)*timed(camera.aspect,.85,1.45):0
- radius-=chase*(.59+min(.44,abs(speed)*.064))
- let height=mix(1.582,2.46,u)+min(.74,abs(speed)*.1)+.96*approach-chase*(.17+min(.29,abs(speed)*.04))
+ const chase=!practice?u*(1-approach)*(1-soaring)*(1-closeUp)*timed(camera.aspect,.85,1.45):0
+ radius-=chase*(1.04+min(.72,abs(speed)*.11))
+ let height=mix(1.582,2.46,u)+min(.74,abs(speed)*.1)+.96*approach-chase*(.43+min(.56,abs(speed)*.086))
  height=mix(height+1.71*soaring,1.6,closeUp)+pitch*(1-.76*closeUp)
  if(s>4&&state!=='intro'){
   for(let r=.5;r<radius;r+=.2){
@@ -449,7 +449,7 @@ function frame(now){
   hud()
  }
  if(state==='play'||state==='intro'){
-  moveActor();view(dt);scenery(s);renderer.render(scene,camera)
+  moveActor();view(dt);scenery(s);renderIsland()
  }
  if(ridge&&state==='won'&&dt>0)summit.frame(dt)
  listen();requestAnimationFrame(frame)

@@ -325,7 +325,7 @@ const drawRidge=(()=>{
   mesh(p,gem,shard,x,y+h*.24,-z,width*.19,h,width*.15).rotation.z=lean*.43
   mesh(p,gem,frost?ink:jade,x+width*.19,y,-z+.12,width*.1,h*.78,width*.13).rotation.z=-.45
  }
- const cliffMat=new T.MeshLambertMaterial({map:cliffTexture,vertexColors:true,side:T.DoubleSide,transparent:true})
+ const cliffMat=new T.MeshLambertMaterial({map:cliffTexture,bumpMap:cliffTexture,bumpScale:.17,vertexColors:true,side:T.DoubleSide,transparent:true})
  // The lower crags disappear into a band of rolling warm mountain mist.
  cliffMat.forceSinglePass=true
  cliffMat.onBeforeCompile=shader=>{
@@ -335,11 +335,11 @@ const drawRidge=(()=>{
   shader.fragmentShader='varying vec3 crag;uniform float mistClock;\n'+shader.fragmentShader.replace('#include <color_fragment>',
    '#include <color_fragment>\n float breeze=crag.x*.65+mistClock*.27;float height=crag.y-.58*sin(breeze)-.45*sin(crag.z*.7);diffuseColor.rgb*=vec3(.95,1.,1.09);')
   shader.fragmentShader=shader.fragmentShader.replace('#include <fog_fragment>',
-   '#include <fog_fragment>\nfloat bank=1.-smoothstep(-16.,-2.,height);gl_FragColor.rgb=mix(gl_FragColor.rgb,mix(vec3(.71,.74,.82),vec3(1.,.87,.716),.6+.24*sin(breeze+crag.z*.9)),bank*.91);gl_FragColor.a=smoothstep(-17.,-6.,height);')
+   '#include <fog_fragment>\nfloat bank=1.-smoothstep(-16.,-2.,height);gl_FragColor.rgb=mix(gl_FragColor.rgb,mix(vec3(.71,.74,.82),vec3(1.,.87,.716),.6+.24*sin(breeze+crag.z*.9)),bank*.5);gl_FragColor.a=smoothstep(-15.,-3.,height);')
  }
  const ochre=new T.MeshLambertMaterial({map:path,color:coral?0xe4c89a:frost?0x91b8ef:eclipse?0x684456:0xb79878})
- const jade=new T.MeshLambertMaterial({color:frost?0x316fbe:eclipse?0x552239:0x10635b})
- const gilt=new T.MeshPhongMaterial({color:0xd98726,specular:0xffba4d,shininess:22,emissive:0x442303})
+ const jade=new T.MeshPhongMaterial({map:path,bumpMap:path,bumpScale:.057,color:frost?0x85dfff:eclipse?0xa54646:0x3ea48f,shininess:15})
+ const gilt=new T.MeshPhongMaterial({map:path,color:0xffbf61,specular:0xffba4d,shininess:22,emissive:0x442303})
  const gold=new T.MeshBasicMaterial({color:frost?0xb1fcff:eclipse?0xff9444:0xffdf77})
  const ink=new T.MeshBasicMaterial({color:eclipse?0xff5626:0x87ffdf})
  const sunOrb=new T.MeshBasicMaterial({color:0xfff5b2})
@@ -397,7 +397,16 @@ const drawRidge=(()=>{
    cube(band,jade,0,-.63,0,.59,.23,len)
    cube(band,gilt,0,-.468,0,.61,.074,len)
    cube(band,ochre,0,-1.06,0,.65,.62,len)
-   if(piece%4===0){
+   // Worn courses stop short of takeoff and landing inlays.
+   if(z>z0+.7&&z<z1-.7){
+    const rows=1+Math.floor(1.43*(1+sin(z*.57+sign)))
+    for(let row=0;row<rows;row++){
+     const cap=row===rows-1
+     const slab=mesh(band,masonry,stoneMat,0,.2+.29*row,0,cap?.68:.59,.32,len*.99)
+     slab.rotation.y=.042*sin(z*13.+row)
+     slab.rotation.z=.041*sin(z*15.+row)
+    }
+   }else if(piece%4===0){
     cube(band,stoneMat,0,.155,0,.58,.31,.62)
     cube(band,gilt,0,.335,0,.59,.064,.64)
    }
@@ -680,7 +689,7 @@ const summit=(()=>{
   pico.rotation.y=-1.05-.21*sin(phase*.77)
   pico.position.set(a+.49+.113*sin(phase*1.81),h+1.629+.087*sin(phase*3.3),-s-.312+.152*cos(phase*1.41))
   flyPico(phase+2.4)
-  renderer.render(scene,camera)
+  renderIsland()
  }
  return {open,frame,restore}
 })()

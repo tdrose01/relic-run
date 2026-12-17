@@ -61,3 +61,13 @@ python3 tests/expert.py
 ```
 
 The Expert test drives the game with simulated touch and keyboard input. It checks clean runs against par, coin placement, missed flights, depleted hearts, chapter transitions and separate saves. Both browser tests accept a published site URL as their first argument.
+
+## Graphics checks
+
+The eight WebGL islands share the lighting passes in `docs/light.js`. They use half-float color when available, with an 8-bit fallback. The browser's reduced-motion preference disables the peripheral running blur. Practice uses the direct renderer.
+
+Run the following command with the local server running to capture the eight running views and four glides. The test checks for JavaScript and shader errors. It uses a fixed timestep and starts each glide just before takeoff, so the images are for visual review and do not measure playing speed.
+
+```sh
+python3 tests/lighting.py --output ../island-views
+```

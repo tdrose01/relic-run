@@ -3,7 +3,7 @@
 // Pose targets are solved in character space so IK constraints stay independent
 // of the camera, level origin and browser frame rate.
 const turn = group(scene), bones={}, pivots={}, suits={}, eyeClose={value:0},gaze={value:new T.Vector2()}
-const edgeLight={value:new T.Color(typeof falls!=='undefined'&&falls?0x75d6ff:0xff9a43)},emberHeat={value:0}
+const edgeLight={value:new T.Color(typeof falls!=='undefined'&&falls?0x75d6ff:frost?0xa4dcff:temple||eclipse?0xff9a43:0xffdeae)},emberHeat={value:0}
 const avatarReady = (async ()=>{
  const dir='expedition/'
  const fetchPart=async (name,format)=>{
@@ -49,13 +49,13 @@ const avatarReady = (async ()=>{
   m.onBeforeCompile=shader=>{
    shader.uniforms.eyeClose=eyeClose
    shader.uniforms.gaze=gaze
-   Object.assign(shader.uniforms,{edgeLight,emberHeat})
+   Object.assign(shader.uniforms,{edgeLight,emberHeat,sunlight:{value:sunlight}})
    // Dual projection in the bind pose. Colour, occlusion and highlights
    // follow the mesh through every pose, including elbows, fingers and soles.
    shader.vertexShader='attribute vec4 charts;attribute vec4 finish;varying vec4 vCharts,vFinish;\n'+shader.vertexShader.replace('#include <begin_vertex>',`
     #include <begin_vertex>
     vCharts=charts;vFinish=finish;`)
-   shader.fragmentShader='varying vec4 vCharts,vFinish;uniform float eyeClose; uniform vec2 gaze; uniform vec3 edgeLight; uniform float emberHeat;\n'+shader.fragmentShader.replace('#include <map_fragment>',`
+   shader.fragmentShader='varying vec4 vCharts,vFinish;uniform float eyeClose; uniform vec2 gaze; uniform vec3 edgeLight,sunlight; uniform float emberHeat;\n'+shader.fragmentShader.replace('#include <map_fragment>',`
     vec2 portraitUV=vCharts.xy;
     ${name==='face'? `
     vec2 eye=(vec2(abs(portraitUV.x-.2616),portraitUV.y)-vec2(.0591,.2094))*vec2(38.,78.);
@@ -68,13 +68,13 @@ const avatarReady = (async ()=>{
     diffuseColor.rgb*=mix(albedoA,albedoB,vFinish.x)*vFinish.y*2.0;
    `).replace('#include <specularmap_fragment>',`
     float specularStrength=.075+vFinish.z;`)
-   if(typeof later!=='undefined'&&later){
+   if(!practice){
     // Diffuse bounce off the waterfall and a warm grazing light near a vent.
     shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',`
      float rim=pow(1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.),2.4);
-     vec3 toLight=mat3(viewMatrix)*normalize(vec3(-.68,.53,-.45));
+     vec3 toLight=mat3(viewMatrix)*normalize(sunlight);
      float broad=clamp(.53+.8*dot(normal,toLight),0.,1.);
-     outgoingLight+=edgeLight*rim*(.041+.305*broad+.11*emberHeat);
+     outgoingLight+=edgeLight*rim*(.051+.52*broad+.11*emberHeat);
      outgoingLight+=diffuseColor.rgb*(${falls?'vec3(.145,.204,.25)':'vec3(.117,.128,.151)'});
      outgoingLight+=edgeLight*(diffuseColor.rgb*.36+.016)*emberHeat;
      #include <opaque_fragment>`)
