@@ -56,6 +56,19 @@ if(outer){
  sky.groundColor.setHex(coral?0x4fa8aa:frost?0x607cca:0xc13724)
  scene.fog.color.setHex(coral?0x8ddfe7:frost?0x97b8e4:0xb14333)
 }
+// A lower key light throws the ruins' shadows back toward the chase camera.
+const causeway=!ridge&&!practice
+if(causeway){
+ sun.intensity=falls?2.85:3.48
+ fill.intensity=.76
+ sky.intensity=1.33
+ if(!later){
+  sky.color.setHex(0xd6ebff)
+  sky.groundColor.setHex(0xaf7959)
+  sun.color.setHex(creek?0xffd698:0xffe4b9)
+  scene.fog.color.setHex(creek?0xf9c695:0xded8b8)
+ }
+}
 scene.background=scene.fog.color
 let audio,soundscape,muted=false,t=0,state='loading',held=null,glide=null,phase=0,on=true,life=3
 let drawWidth=0,drawHeight=0

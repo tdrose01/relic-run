@@ -32,16 +32,40 @@ for(let i=0;i<80;i++){
 }
 const flecks=new T.CanvasTexture(shadeCanvas);flecks.wrapS=flecks.wrapT=T.MirroredRepeatWrapping
 const clock={value:0}
+// Staggered flagstones in world space. The blue floor channel holds
+// distance from the winding trail centre, independent of the stone UVs.
+const paving=`
+ vec2 grid=wp.xz/vec2(1.16,.72);
+ float grit=texture2D(flecks,wp.xz*.31).r;
+ grid+=.027*(grit-.5)+.016*sin(wp.zx*8.);
+ grid.x+=.5*mod(floor(grid.y),2.);
+ vec2 id=floor(grid),uv=fract(grid);
+ float tint=fract(52.982*fract(dot(id,vec2(.06711,.00584))));
+ vec2 rim=min(uv,1.-uv)*vec2(1.16,.72);
+ float seam=min(rim.x,rim.y);
+ float aa=max(.003,fwidth(wp.z)*.55);
+ float face=smoothstep(.009-aa,.023+aa,seam);
+ float bevel=(1.-smoothstep(.018,.055+aa,seam))*face;
+ vec3 grain=texture2D(blocks,wp.xz*.39).rgb;
+ vec3 stone=mix(grain, diffuseColor.rgb,.32)*vec3(1.52,1.14,.93)*(.82+.47*tint);
+ stone*=.33+.67*face+bevel*(rim.x<rim.y?.5-uv.x:.62-uv.y);
+ vec3 eye=normalize(cameraPosition-wp);
+ float sheen=pow(max(0.,dot(eye,normalize(vec3(.31,.43,1.)))),14.);
+ stone+=vec3(1.,.78,.51)*sheen*light*light*(.05+.38*grit)*face;
+ float border=smoothstep(2.04,3.28,abs(vColor.b)+.23*grit);
+ diffuseColor.rgb=mix(stone*vColor.r,diffuseColor.rgb,border);
+`
 function dapple(m,ground=false){
  m.customProgramCacheKey=()=>ground?'trail':'leafLight'
  m.onBeforeCompile=shader=>{
-  Object.assign(shader.uniforms,{flecks:{value:flecks},clock,moss:{value:tiles[1]}})
+  Object.assign(shader.uniforms,{flecks:{value:flecks},clock,moss:{value:tiles[1]},blocks:{value:tiles[0]}})
   shader.vertexShader='varying vec3 wp;\n'+shader.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\nwp=(modelMatrix * vec4(transformed,1.)).xyz;')
-  shader.fragmentShader='varying vec3 wp; uniform sampler2D flecks,moss; uniform float clock;\n'+shader.fragmentShader.replace('#include <color_fragment>',`
+  shader.fragmentShader='varying vec3 wp; uniform sampler2D flecks,moss,blocks; uniform float clock;\n'+shader.fragmentShader.replace('#include <color_fragment>',`
   vec2 v=wp.xz+wp.y*vec2(.74,.7);
   float light=texture2D(flecks,v*.088+vec2(.004*sin(clock+v.x),.005*cos(clock*.7+v.y))).r;
   ${ground?`float edge=smoothstep(.19,.9,vColor.g + .72*texture2D(moss,v*.28).g+.27*texture2D(flecks,v*.44).r-.33);
   diffuseColor.rgb=mix(diffuseColor.rgb*vec3(1.21,1.14,.96),texture2D(moss,v*.42).rgb*${temple||eclipse?"vec3(.38,.18,.11)":"vec3(.65,.95,.65)"},edge)*vColor.r;`:'#include <color_fragment>'}
+  ${ground&&causeway?paving:''}
   diffuseColor.rgb*=mix(vec3(.36,.43,.50),vec3(1.36,1.26,1.03),light);
   `)
  }
@@ -83,7 +107,7 @@ if(later){
  crownMat.color.setHex(falls?0x4b7390:0x652a1f)
  greenMat.color.setHex(falls?0x5ea0bc:0x8d5844)
  stoneMat.color.setHex(falls?0x8caabf:0x867573)
- if(temple){greenMat.map=tiles[0];earthMat.map=tiles[0]}
+ if(temple)greenMat.map=tiles[0]
 }
 if(ridge){
  earthMat.color.setHex(coral?0xffeac9:frost?0xc1dfff:eclipse?0x9d7479:0xddcec1)
@@ -125,12 +149,12 @@ function combine(p,start,end){
 function floorGeo(start,end){
  const n=40,rows=Math.ceil((end-start)*3),geo=new T.PlaneGeometry(1,1,n,rows),{position:p,uv}=geo.attributes,colors=[]
  for(let j=0;j<=rows;j++)for(let i=0;i<=n;i++){
-  let s=mix(end,start,j/rows),dx=(i/n-.5)*(ridge?7.3:15),a=trail(s)+dx,z=-s,k=j*(n+1)+i
+  let s=mix(end,start,j/rows),dx=(i/n-.5)*(ridge?7.3:creek&&i<n/2?6.9:15),a=trail(s)+dx,z=-s,k=j*(n+1)+i
   let edge=abs(dx+sin(s*1.6)*.23+sin(s*.6)*.35)
   let h=altitude(min(s,end-.0001))+.022*sin(a*3+s)*cos(s*3)+ease((abs(dx)-3)/3)*range(.05,.65)
   p.setXYZ(k,a,h,z);uv.setXY(k,(ridge?dx:a)*.255,z*.255)
   if(ridge)edge=max(0,edge*.75-.36)
-  colors.push((1-.79*ease((edge-1.2)/3.2))*range(.86,1.1),clamp((edge-1.05)*.54+range(-.23,.23),0,1),0)
+  colors.push((1-.79*ease((edge-1.2)/3.2))*range(.86,1.1),clamp((edge-1.05)*.54+range(-.23,.23),0,1),dx)
  }
  geo.setAttribute('color',new T.Float32BufferAttribute(colors,3));geo.computeVertexNormals();return geo
 }
@@ -156,7 +180,7 @@ for(let i=1;i<banks.length;i++){
  mesh(p,floorGeo(a,b),earthMat)
  for(const [s,d] of [[a,1],[b,-1]]){
   const h=altitude(s+d*.001)
-  for(let j=ridge?-2:-4;j<=(ridge?2:4);j++){
+  for(let j=ridge||creek?-2:-4;j<=(ridge?2:4);j++){
    cube(p,stoneMat,trail(s)+j*(ridge?1.46:1.72),h-1.42,-s-.42*d,ridge?1.46:1.72,2.8,.84)
    cube(p,greenMat,trail(s)+j*(ridge?1.46:1.72),h-.102,-s-.2*d,ridge?1.46:1.72,.16,.45)
   }
@@ -207,6 +231,24 @@ function column(p,a,h,s,n){
  cube(p,greenMat,a,h+.74*n,-s,1.35,.12,1.35)
  foliage(p,0,a,h+.74*n,s,.95,.67,0,.8)
 }
+// Broken parapets share the existing stone batch. Avoid the playable
+// lane (±2.86 m), bridge spans and changes in floor height.
+function parapet(p,start,side){
+ for(let j=0;j<8;j++){
+  const d=start+j+.5
+  if(gaps.some(([l,u])=>d>l-.6&&d<u+.6)||rises.some(r=>abs(r-d)<.6))continue
+  const wear=sin(d*.67+side*2)+.55*sin(d*1.31)
+  const courses=creek&&side<0?1:wear<-.98?0:wear<-.5?1:wear<.54?2:wear<1.15?3:4
+  const angle=Math.atan(trail(d+.5)-trail(d-.5))
+  const x=trail(d)+side*3.49,y=altitude(d)
+  for(let k=0;k<courses;k++){
+   const cap=k===courses-1
+   const block=mesh(p,masonry,stoneMat,x,y+.115+k*.32,-d,cap?.69:.59,.34,1.01/cos(angle))
+   block.rotation.y=-angle+.038*sin(d*33+k)
+   block.rotation.z=.042*cos(d*17+k)
+  }
+ }
+}
 if(!ridge)for(let start=-12;start<finish+14;start+=8){
  const p=new T.Group()
  for(let d of [-1,1]){
@@ -217,11 +259,12 @@ if(!ridge)for(let start=-12;start<finish+14;start+=8){
     continue
    }
    if(falls&&d<0&&start%24!==4)continue
-   giant(p,a,s,d)
+   giant(p,creek&&d<0?a-8:a,s,d)
    if(!creek&&!falls||d>0)foliage(p,4,a+d*5,-2,s,16,12,-d*.96,.39)
   }
   for(let j=0;j<(temple?6:14);j++){
    let s=start+random()*8,a=trail(s)+d*range(4.6,7.6)
+   if(creek&&d<0)a-=7
    let h=range(.65,temple?2.8:falls&&d<0?1.5:creek&&d<0?2.5:4.8)
    mesh(p,rock,stoneMat,a,-.34,-s,range(.8,2.2),h,range(.8,2.3)).rotation.y=random()*PI
    if(!temple)foliage(p,pick([0,2]),a,.1,s,h*1.56,h*1.11,-d*range(.2,1.15),range(.44,.86))
@@ -230,8 +273,12 @@ if(!ridge)for(let start=-12;start<finish+14;start+=8){
    let s=start+random()*8,r=range(2.18,4.85),a=trail(s)+d*r
    if(gaps.some(([l,u])=>s>l&&s<u))continue
    let i=r<3.25?3:pick([0,1,2,3,0,2]),h=(r-1.95)*range(.27,.84)
+   if(creek&&d<0&&r>3.25)a-=8
+   else if(causeway&&r<3.25)h*=.66
+   else if(causeway)a+=d*.68
    foliage(p,i,a,altitude(s)-.07,s,h*range(1,1.73),h,-d*range(0,1.28),range(.52,1.15))
   }
+  if(causeway)parapet(p,start,d)
  }
  combine(p,start,start+8)
 }
@@ -395,6 +442,14 @@ const river=mesh(scene,new T.PlaneGeometry(54,finish+60),new T.ShaderMaterial({
  vec3 reflection=texture2D(view,vec2(.5+.4*sin(p.x*.14),.57+.21*sin(p.y*.42)+.05*wave)).rgb;
  ${temple||eclipse?`float crack=smoothstep(.14,1.65,wave+sin(2.*p.x+p.y+clock)*.74);
  gl_FragColor=vec4(water*.8+vec3(.38,.016,.001)+vec3(1.,.32,.011)*crack,1.);`:
+ causeway?`vec3 eye=normalize(cameraPosition-vec3(p.x,-.82,p.y));
+ float fresnel=pow(1.-abs(eye.y),3.);
+ vec3 surface=normalize(vec3(.042*sin(p.x*9.+p.y*5.+clock),1.,.052*wave));
+ vec3 mirror=reflect(-eye,surface);
+ vec2 skyUV=vec2(.5+mirror.x*.39,.45+mirror.y*.47);
+ vec3 sky=texture2D(view,skyUV).rgb;
+ float sparkle=pow(max(0.,dot(mirror,normalize(vec3(-.34,.42,-1.)))),160.);
+ gl_FragColor=vec4(mix(vec3(.013,.122,.117)+water*.22,sky,.21+.67*fresnel)+sparkle*vec3(2.,1.67,1.1),1.);`:
  'gl_FragColor=vec4(water*.65+reflection*.34+vec3(.018,.09,.08)+smoothstep(1.72,2.,wave)*.57,1.);'}
  ${later?'gl_FragColor.a=1.-smoothstep(8.,22.,distance(p,cameraPosition.xz));':''}
  #include <colorspace_fragment>
@@ -592,7 +647,9 @@ function scenery(s){
  }
  if(temple){let p=motes.attributes.position;for(let i=0;i<p.count;i++)p.setY(i,(p.getY(i)+.01)%5);p.needsUpdate=true}
  prize.rotation.y=t*1.5;prize.position.y=1.46+.19*sin(t*3)
- sun.position.set(trail(s)-11,17,-s-12);sun.target.position.set(trail(s),0,-s-3)
+ if(causeway)sun.position.set(trail(s)-7,10,-s-21)
+ else sun.position.set(trail(s)-11,17,-s-12)
+ sun.target.position.set(trail(s),0,-s-3)
  bgPanel.quaternion.copy(camera.quaternion);bgPanel.position.copy(camera.position).add(vec(0,later?-4:8,-68).applyQuaternion(camera.quaternion))
  bgPanel.scale.x=max(190,camera.aspect*101)
  if(ridge)sunspire.scenery()

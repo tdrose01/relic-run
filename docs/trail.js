@@ -410,7 +410,11 @@ function view(dt){
  let approach=0
  for(let [l,b] of gaps)approach=max(approach,ease((s-l+10)/7)*ease((b+4-s)/4))
  radius+=soaring*(1.67+clamp(1-camera.aspect,0,.7)*4.4)
- let height=mix(1.582,2.46,u)+min(.74,abs(speed)*.1)+.96*approach
+ // Frame the runner more closely on clear ground. Keep the elevated
+ // view for jumps, bridges, portrait screens and camera inspection.
+ const chase=causeway?u*(1-approach)*(1-closeUp)*timed(camera.aspect,.85,1.45):0
+ radius-=chase*(.59+min(.44,abs(speed)*.064))
+ let height=mix(1.582,2.46,u)+min(.74,abs(speed)*.1)+.96*approach-chase*(.17+min(.29,abs(speed)*.04))
  height=mix(height+1.71*soaring,1.6,closeUp)+pitch*(1-.76*closeUp)
  if(s>4&&state!=='intro'){
   for(let r=.5;r<radius;r+=.2){
