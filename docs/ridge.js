@@ -315,27 +315,77 @@ function makeRing(token,index){
 const drawRidge=(()=>{
  river.visible=coral||eclipse
  if(outer)river.position.y=coral?-3.1:-5
- cliffTexture.wrapS=cliffTexture.wrapT=T.MirroredRepeatWrapping
  const shard=new T.MeshPhongMaterial({
-  color:frost?0xb4faff:0x342335,emissive:frost?0x216799:0x390905,flatShading:true
+  color:frost?0x9addff:0x442638,emissive:frost?0x0d3f67:0x240604,flatShading:true,shininess:82,specular:0xffeded
  })
+ const spine=new T.CylinderGeometry(.12,.56,1,5,1)
+ const carapace=new T.DodecahedronGeometry(1,1)
  function edgeDetail(p,type,x,y,z,width,height,lean,tint){
   if(!frost&&!eclipse)return foliage(p,type,x,y,z,width,height,lean,tint)
   const h=height*(frost?.79:.57)
-  mesh(p,gem,shard,x,y+h*.24,-z,width*.19,h,width*.15).rotation.z=lean*.43
-  mesh(p,gem,frost?ink:jade,x+width*.19,y,-z+.12,width*.1,h*.78,width*.13).rotation.z=-.45
+  const rand=landscapeSeed(x+z)
+  for(let i=-1;i<=1;i++){
+   const length=h*(i?rand(.36,.86):1.2),w=width*(i?.126:.23)
+   const spike=mesh(p,spine,shard,x+i*width*.127,y+length*.37,-z+rand(-.12,.12),w,length,w)
+   spike.rotation.set(rand(-.31,.31),rand(0,PI),lean*.264-.31*i)
+  }
+  mesh(p,carapace,stoneMat,x,y-.086,-z,width*.36,h*.32,width*.24)
+  if(!frost)mesh(p,gem,ink,x+width*.15,y+h*.121,-z+.1,width*.022,h*.29,width*.052).rotation.z=-.41
  }
- const cliffMat=new T.MeshLambertMaterial({map:cliffTexture,bumpMap:cliffTexture,bumpScale:.17,vertexColors:true,side:T.DoubleSide,transparent:true})
- // The lower crags disappear into a band of rolling warm mountain mist.
- cliffMat.forceSinglePass=true
+ const cliffMat=surfaces.cliff
+ // The water occludes the bottoms of the tropical and volcanic cliffs.
+ // On the high routes their bases dissolve into the cloud layer instead.
+ cliffMat.transparent=!coral&&!eclipse
+ cliffMat.side=T.FrontSide
+ cliffMat.normalScale.setScalar(.87)
  cliffMat.onBeforeCompile=shader=>{
-  shader.uniforms.mistClock=clock
-  shader.vertexShader='varying vec3 crag;\n'+shader.vertexShader.replace('#include <begin_vertex>',
-    '#include <begin_vertex>\ncrag=(modelMatrix*vec4(position,1.)).xyz;')
-  shader.fragmentShader='varying vec3 crag;uniform float mistClock;\n'+shader.fragmentShader.replace('#include <color_fragment>',
-   '#include <color_fragment>\n float breeze=crag.x*.65+mistClock*.27;float height=crag.y-.58*sin(breeze)-.45*sin(crag.z*.7);diffuseColor.rgb*=vec3(.95,1.,1.09);')
-  shader.fragmentShader=shader.fragmentShader.replace('#include <fog_fragment>',
-   '#include <fog_fragment>\nfloat bank=1.-smoothstep(-16.,-2.,height);gl_FragColor.rgb=mix(gl_FragColor.rgb,mix(vec3(.71,.74,.82),vec3(1.,.87,.716),.6+.24*sin(breeze+crag.z*.9)),bank*.5);gl_FragColor.a=smoothstep(-15.,-3.,height);')
+  Object.assign(shader.uniforms,{mistClock:clock,ore:{value:stoneMat.map}})
+  shader.vertexShader='varying vec3 crag,face;\n'+shader.vertexShader.replace('#include <begin_vertex>',`
+    #include <begin_vertex>
+    crag=(modelMatrix*vec4(position,1.)).xyz;
+    face=normal;`)
+  shader.fragmentShader='varying vec3 crag,face;uniform float mistClock;uniform sampler2D ore;\n'+shader.fragmentShader
+   .replace('#include <color_fragment>',`
+    #include <color_fragment>
+    float breeze=crag.x*.65+mistClock*.27;
+    vec2 layer=vec2(crag.x+crag.z*.71,crag.y+.13*crag.x-.081*crag.z);
+    float grain=texture2D(ore,layer*.32).r;
+    float height=crag.y-.58*sin(breeze)-.45*sin(crag.z*.7)+2.*(grain-.155);
+    float slope=clamp(normalize(face).y,0.,1.);
+    diffuseColor.rgb*=mix(1.44,3.04,grain*1.62);
+    ${frost?`
+     vec3 frostLayer=vec3(.44,.66,.94)*(.68+grain);
+     float snow=smoothstep(.11,.56,slope+.56*grain+height*.019);
+     diffuseColor.rgb=mix(diffuseColor.rgb*vec3(.56,.79,1.32),frostLayer,snow);`:coral?`
+     float tide=smoothstep(-3.2,-2.37,crag.y+.61*grain);
+     float sand=1.-smoothstep(-2.34,-1.86,crag.y+grain);
+     diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.81,.66,.386)*(.49+grain),sand*tide);
+     diffuseColor.rgb*=.66+.49*tide;`:eclipse?`
+     diffuseColor.rgb*=vec3(.83,.64,.75);`:`
+     diffuseColor.rgb*=vec3(.87,.93,1.16);
+     diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.16,.18,.047)*(.62+grain),smoothstep(.29,.67,slope));`}
+   `)
+   .replace('#include <emissivemap_fragment>',`
+    #include <emissivemap_fragment>
+    ${eclipse?`
+     float rift=texture2D(ore,crag.xz*.093+crag.y*.009+vec2(.018*grain,0.)).r;
+     float fire=1.-smoothstep(.057,.098,rift+.028*grain);
+     float lava=(1.-smoothstep(-5.22,-3.47,crag.y+grain))*(.13+.6*grain);
+     totalEmissiveRadiance+=vec3(1.42,.132,.008)*(lava+fire*(.68+.26*sin(crag.y*2.31+mistClock*1.73)));`:''}
+   `)
+   .replace('#include <fog_fragment>',`
+    ${coral?'if(crag.y< -3.115)discard;':eclipse?'if(crag.y< -5.015)discard;':''}
+    // Preserve local contrast on shadowed rock across a flight span.
+    float bank=1.-smoothstep(-14.,-1.35,height);
+    float far=fogDensity*vFogDepth;
+    float veil=1.-exp(-.42*far*far);
+    gl_FragColor.rgb=mix(gl_FragColor.rgb,fogColor,veil);
+    ${coral||eclipse?'':`
+     vec3 clouds=${frost?'vec3(.41,.71,1.)':'vec3(.91,.812,.709)'};
+     gl_FragColor.rgb=mix(gl_FragColor.rgb,clouds,.44*bank);
+     gl_FragColor.a=smoothstep(-15.,-4.,height);
+     if(gl_FragColor.a<.017)discard;`}
+   `)
  }
  const ochre=new T.MeshLambertMaterial({map:path,color:coral?0xe4c89a:frost?0x91b8ef:eclipse?0x684456:0xb79878})
  const jade=new T.MeshPhongMaterial({map:path,bumpMap:path,bumpScale:.057,color:frost?0x85dfff:eclipse?0xa54646:0x3ea48f,shininess:15})
@@ -346,29 +396,6 @@ const drawRidge=(()=>{
 
 
  const sides=[-1,1]
- function pinnacle(p,x,z,top,r,depth,flatten=1){
-  const verts=[],colors=[],uv=[],index=[],segments=13,layers=9
-  const salt=range(0,tau),grain=Array.from({length:segments},()=>range(.76,1.22))
-  for(let row=0;row<=layers;row++){
-   const f=row/layers,level=top-depth*f,angle=salt+.12*f
-   const width=(.68+Math.pow(f,.32)*.51)*(1-.5*timed(f,.58,1))
-   for(let i=0;i<=segments;i++){
-    const a=i*tau/segments+angle,k=grain[i%segments]
-    const rim=r*width*k*range(.89,1.08)
-    const v=row*(segments+1)+i
-    verts.push(x+rim*cos(a)+sin(salt)*r*f*.41,level+(row===0?-.1:range(-.063,.063)*depth),-z+rim*flatten*sin(a))
-    const shade=range(.72,1.08)*(1-.21*f)*k
-    colors.push(shade*(row<2?.79:1),shade*(row<2?1:.85),shade*(row<2?.46:.76))
-    uv.push(i*r*.064,level*.109)
-    if(row&&i)index.push(v-segments-2,v-segments-1,v,v-segments-2,v,v-1)
-   }
-  }
-  const geo=new T.BufferGeometry()
-  for(const [k,data] of [['position',verts],['color',colors],['uv',uv]])geo.setAttribute(k,new T.Float32BufferAttribute(data,k==='uv'?2:3))
-  geo.setIndex(index);geo.computeVertexNormals()
-  mesh(p,geo,cliffMat)
-  mesh(p,rock,greenMat,x,top-.3,-z,r*.92,.46,r*.91*flatten)
- }
  function crown(p,x,y,z,n,w){
   for(let i=0;i<n;i++){
    const scale=w*(1-i*.09)
@@ -379,9 +406,20 @@ const drawRidge=(()=>{
   for(let j of sides){
    for(let k of sides)cube(p,ochre,x+w*.18*j,top+.57,-z+w*.12*k,.37,1.48,.41)
   }
+  for(let j of sides){
+   const a=x+w*.183*j
+   for(let k of sides){
+    cube(p,gilt,a,top+1.1,-z+w*.12*k,.51,.101,.54)
+    mesh(p,rubble(j+k),stoneMat,a,top+.05,-z+w*.12*k,.62,.195,.61)
+   }
+  }
   cube(p,jade,x,top+1.31,-z,w*.56,.26,w*.46)
   cube(p,gilt,x,top+1.5,-z,w*.65,.14,w*.49)
-  mesh(p,gem,gold,x,top+1.94,-z,.38,.68,.38)
+  for(let k=0;k<3;k++){
+   const span=w*(.478-.11*k)
+   cube(p,ochre,x,top+1.65+.146*k,-z,span,.146,span*.864)
+  }
+  mesh(p,gem,gold,x,top+2.24,-z,.235,.435,.235)
  }
  function ledge(p,z0,z1,sign){
   const n=Math.ceil((z1-z0)/1.28)
@@ -402,7 +440,7 @@ const drawRidge=(()=>{
     const rows=1+Math.floor(1.43*(1+sin(z*.57+sign)))
     for(let row=0;row<rows;row++){
      const cap=row===rows-1
-     const slab=mesh(band,masonry,stoneMat,0,.2+.29*row,0,cap?.68:.59,.32,len*.99)
+     const slab=mesh(band,rubble(z+row),stoneMat,.022*cos(z*12.+row),.2+.29*row,0,cap?.71:.61,.32,len*1.01)
      slab.rotation.y=.042*sin(z*13.+row)
      slab.rotation.z=.041*sin(z*15.+row)
     }
@@ -424,7 +462,7 @@ const drawRidge=(()=>{
    const count=Math.ceil((u-l)/4)
    for(let k=0;k<count;k++){
     const at=mix(l,u,(k+.5)/count),h=altitude(at)
-    pinnacle(p,trail(at),at,h-1.24,3.67,range(13,23),.7)
+    crag(p,trail(at),at,h-1.24,3.67,range(13,23),.7)
     for(let d of sides){
      const x=trail(at)+2.47*d
      cube(p,stoneMat,x,h-2.12,-at,1.18,2.95,1.12)
@@ -439,10 +477,27 @@ const drawRidge=(()=>{
  for(const [i,z] of peaks.entries()){
   const dir=i%2?-1:1,x=trail(z)+dir*range(10,17)
   const summit=[-1.7,-3.6,1.11,-4.9,-5.1,.92,-.72][i%7],r=range(2.5,4.47),p=new T.Group()
-  pinnacle(p,x,z,summit,r,range(22,30))
-  for(let j of sides)pinnacle(p,x+j*r*.83,z+range(-3.3,3.4),summit-range(1.3,4.9),r*.72,22)
+  crag(p,x,z,summit,r,range(22,30))
+  for(let j of sides)crag(p,x+j*r*.83,z+range(-3.3,3.4),summit-range(1.3,4.9),r*.72,22)
   if(i%3===1||i===14)crown(p,x,summit,z,4,4.6)
-  for(let k=0;k<8;k++)edgeDetail(p,3,x+range(-2,2),summit+.05,z+range(-1.6,1.6),1.82,1.12,range(-1,1),.79)
+  else if(!frost&&!eclipse){
+   palm(p,x,summit-.21,z,coral?6.65:4.81,-dir*2.22)
+   if(coral)palm(p,x+dir*1.1,summit-.15,z+.85,4.89,dir*1.06)
+  }
+  for(let k=0;k<10;k++){
+   const q=k*.6283
+   edgeDetail(p,k%2,x+r*.413*cos(q),summit-.135,z+r*.421*sin(q),1.84,range(.76,1.69),range(-1,1),.79)
+  }
+  for(let j of sides){
+   const offset=j*r*.76
+   const peak=summit-1.23-2.87*abs(sin(i*4+j))
+   crag(p,x+offset,z+r*.46,peak,r*.47,18,.84)
+   if(frost||eclipse){
+    for(let k=-2;k<=2;k++)edgeDetail(p,1,x+offset+k*.42,peak-.28,z+r*.46,1.26,range(.84,2.4),k*.46,1)
+   }else{
+    for(let k=0;k<5;k++)edgeDetail(p,k%2,x+offset+range(-.87,.87),peak-.16,z+r*.46+range(-.6,.6),2.47,range(1.42,2.14),range(-.59,.59),.98)
+   }
+  }
   combine(p,z-4,z+4)
  }
  // Gold-and-turquoise wing marks identify a glider launch. Solid gold
@@ -496,7 +551,11 @@ const drawRidge=(()=>{
    cube(g,j===1?jade:stoneMat,0,.14+.199*j,0,l,.208,l)
    cube(g,j===1?gilt:ochre,0,.236+.2*j,0,l*1.041,.042,l*1.041)
   }
-  cube(g,stoneMat,0,(h+.44)/2,0,w,h-.44,w)
+  for(let j=0;j<4;j++){
+   const span=(h-.44)/4
+   mesh(g,rubble(z+j),stoneMat,0,.44+span*(j+.5),0,w,span+.033,w)
+   if(j<3)cube(g,gilt,0,.44+span*(j+1),0,w*1.017,.031,w*1.017)
+  }
   for(const side of [1,-1]){
    const face=group(g,0,0,0)
    if(side<0)face.rotation.y=-sign*PI/2
@@ -590,7 +649,7 @@ const drawRidge=(()=>{
   const p=new T.Group(),z=v.s
   for(const d of sides){
    const x=trail(z)+d*4.61
-   pinnacle(p,x,z,-.17,1.57,24)
+   crag(p,x,z,-.17,1.57,24)
    obelisk(p,x,-.27,z,6.08,1.23,d)
    rod(p,timber,[x,4.04,-z],[x-d*1.97,6.74,-z],.16)
   }
@@ -609,7 +668,7 @@ const drawRidge=(()=>{
    }
   }
   for(const d of sides){
-   pinnacle(p,x+d*5,z+5,-1.1,4.26,26)
+   crag(p,x+d*5,z+5,-1.1,4.26,26)
    for(let i=0;i<3;i++)obelisk(p,x+d*(6.39-i*1.64),.15+i*.99,z+2.56+i*2.14,4.8-i*.29,1.22,d)
   }
   cube(p,ochre,x,7.65,-z-7.26,9.3,.76,2.11)

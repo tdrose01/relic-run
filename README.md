@@ -2,6 +2,20 @@
 
 Follow Pico across eight islands. Each island has a Normal route and an Expert route, with 24 stars to earn in each mode.
 
+[Play the game](https://tdrose01.github.io/relic-run/) or [open the map with Cinematic graphics](https://tdrose01.github.io/relic-run/?quality=cinematic).
+
+## Graphics
+
+Open **Pause → Graphics** on any of the eight islands to choose a preset. The browser remembers your selection separately from your control preferences and saved runs.
+
+| Preset | Rendering |
+| --- | --- |
+| Auto | Adjusts resolution and the rate of water reflections in response to frame time. |
+| Cinematic | Uses a larger rendering budget, higher-resolution shadows and live reflections on every frame where there is water. |
+| Performance | Uses smaller buffers and draws reflections from the skyline to save GPU time. |
+
+All three use scanned rock, bark and paving materials, atmospheric light scattering and animated scenery. The game runs in the browser using Three.js and WebGL 2. Each island loads only the terrain maps it uses. Links with `quality=cinematic`, `quality=auto` or `quality=performance` select that preset and carry it through the campaign.
+
 ## Expert trials
 
 Select **Expert** on the world map or [open the Expert campaign](https://tdrose01.github.io/relic-run/?mode=expert). Both modes share your controls and keep separate stars, coins and checkpoints.
@@ -44,6 +58,7 @@ The `docs/` directory contains the complete static game. In **Settings → Pages
 ## Credits
 
 - [Explorer model and movement references](docs/expedition/credits.txt)
+- [Poly Haven terrain scans and CC0 credits](docs/terrain/credits.txt)
 - [Three.js license](docs/three-license)
 - [Outfit typeface license](docs/ofl)
 
@@ -69,5 +84,6 @@ The eight WebGL islands share the lighting passes in `docs/light.js`. They use h
 Run the following command with the local server running to capture the eight running views and four glides. The test checks for JavaScript and shader errors. It uses a fixed timestep and starts each glide just before takeoff, so the images are for visual review and do not measure playing speed.
 
 ```sh
-python3 tests/lighting.py --output ../island-views
+python3 tests/graphics.py
+python3 tests/lighting.py --quality cinematic --output ../island-views
 ```

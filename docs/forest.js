@@ -6,8 +6,7 @@ function tex(name){
  let a=loader.load(name+'.png');a.colorSpace=T.SRGBColorSpace;a.anisotropy=lite?1:4
  return a
 }
-const panorama=tex(practice?'jungle':chapter),plants=tex('plants'),crown=ridge?null:tex('crown'),cliffTexture=ridge?tex('granite'):null,path=tex(ridge?'sandstone':'path')
-path.wrapS=path.wrapT=T.RepeatWrapping
+const panorama=tex(practice?'jungle':chapter),plants=tex('plants'),crown=ridge?null:tex('crown')
 const tiles=Array.from({length:4},()=>new T.CanvasTexture(document.createElement('canvas')))
 loader.load('materials.png',a=>{
  tiles.forEach((tile,i)=>{
@@ -32,65 +31,9 @@ for(let i=0;i<80;i++){
 }
 const flecks=new T.CanvasTexture(shadeCanvas);flecks.wrapS=flecks.wrapT=T.MirroredRepeatWrapping
 const clock={value:0}
-// Staggered flagstones in world space. The blue floor channel holds
-// distance from the winding trail centre, independent of the stone UVs.
-const paving=`
- vec2 grid=wp.xz/vec2(1.16,.72);
- float grit=texture2D(flecks,wp.xz*.31).r;
- grid+=.027*(grit-.5)+.016*sin(wp.zx*8.);
- grid.x+=.5*mod(floor(grid.y),2.);
- vec2 id=floor(grid),uv=fract(grid);
- float tint=fract(52.982*fract(dot(id,vec2(.06711,.00584))));
- vec2 rim=min(uv,1.-uv)*vec2(1.16,.72);
- float seam=min(rim.x,rim.y);
- float aa=max(.003,fwidth(wp.z)*.55);
- float face=smoothstep(.009-aa,.023+aa,seam);
- float bevel=(1.-smoothstep(.018,.055+aa,seam))*face;
- vec3 grain=texture2D(blocks,wp.xz*.39).rgb;
- vec3 stone=mix(grain, diffuseColor.rgb,.32)*${frost?'vec3(.83,1.3,1.87)':falls?'vec3(.78,1.06,1.46)':eclipse?'vec3(.85,.57,.57)':coral?'vec3(1.7,1.52,1.23)':'vec3(1.54,1.09,.87)'}*(.82+.47*tint);
- stone*=.33+.67*face+bevel*(rim.x<rim.y?.5-uv.x:.62-uv.y);
- vec3 eye=normalize(cameraPosition-wp);
- float sheen=pow(max(0.,dot(eye,reflect(-normalize(sunlight),vec3(0.,1.,0.)))),14.);
- stone+=${frost||falls?"vec3(.53,.78,1.)":"vec3(1.,.78,.51)"}*sheen*light*light*(.04+.21*grit)*face;
- // Use the height of the mortar lip and fine mineral grain for a
- // view-dependent highlight, with a smooth fade into the distance.
- float relief=face*.036+dot(grain,vec3(.012))+.005*grit;
- vec3 px=dFdx(wp),py=dFdy(wp);
- vec3 normalRock=normalize(cross(px+vec3(0.,dFdx(relief),0.),py+vec3(0.,dFdy(relief),0.)));
- vec3 key=normalize(sunlight);
- float spec=pow(max(0.,dot(normalRock,normalize(eye+key))),24.);
- stone*=.74+.7*max(0.,dot(normalRock,key));
- stone+=${falls||frost?'vec3(.36,.63,.98)':'vec3(.89,.66,.4)'}*spec*.58*light*face*(1.-smoothstep(5.,18.,length(cameraPosition-wp)));
- float border=smoothstep(2.04,3.28,abs(vColor.b)+.23*grit);
- diffuseColor.rgb=mix(stone*vColor.r,diffuseColor.rgb,border);
-`
-function dapple(m,ground=false){
- m.customProgramCacheKey=()=>ground?'trail':'leafLight'
- m.onBeforeCompile=shader=>{
-  Object.assign(shader.uniforms,{flecks:{value:flecks},clock,moss:{value:tiles[1]},blocks:{value:tiles[0]},sunlight:{value:sunlight}})
-  shader.vertexShader='varying vec3 wp;\n'+shader.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\nwp=(modelMatrix * vec4(transformed,1.)).xyz;')
-  shader.fragmentShader='varying vec3 wp; uniform vec3 sunlight; uniform sampler2D flecks,moss,blocks; uniform float clock;\n'+shader.fragmentShader.replace('#include <color_fragment>',`
-  vec2 v=wp.xz+wp.y*vec2(.74,.7);
-  float light=texture2D(flecks,v*.088+vec2(.004*sin(clock+v.x),.005*cos(clock*.7+v.y))).r;
-  ${ground?`float edge=smoothstep(.19,.9,vColor.g + .72*texture2D(moss,v*.28).g+.27*texture2D(flecks,v*.44).r-.33);
-  diffuseColor.rgb=mix(diffuseColor.rgb*vec3(1.21,1.14,.96),texture2D(moss,v*.42).rgb*${temple||eclipse?"vec3(.38,.18,.11)":"vec3(.65,.95,.65)"},edge)*vColor.r;`:'#include <color_fragment>'}
-  ${ground&&!practice?paving:''}
-  diffuseColor.rgb*=mix(vec3(.36,.43,.50),vec3(1.36,1.26,1.03),light);
-  `)
- }
- return m
-}
-const earthMat=dapple(new T.MeshLambertMaterial({map:path,vertexColors:true}),true)
-const stoneMat=dapple(new T.MeshLambertMaterial({map:tiles[0],color:0xc1bfac})),barkMat=dapple(new T.MeshLambertMaterial({map:tiles[2],color:0x998d79})),timber=dapple(new T.MeshLambertMaterial({map:tiles[3]}))
-if(!practice){
- stoneMat.bumpMap=stoneMat.map
- stoneMat.bumpScale=.105
- timber.bumpMap=tiles[3]
- timber.bumpScale=.055
- barkMat.bumpMap=tiles[2]
- barkMat.bumpScale=.12
-}
-const greenMat=dapple(new T.MeshLambertMaterial({map:tiles[1],color:0x739e63}))
+const surfaces=surfaceLibrary(loader,tiles,flecks,clock,panorama)
+const {road:earthMat,stone:stoneMat,bark:barkMat,timber,moss:greenMat}=surfaces
+const path=stoneMat.map,fronds=palmMaterial()
 const leafMat=new T.MeshBasicMaterial({map:plants,alphaTest:.39,side:T.DoubleSide,vertexColors:true})
 const crownMat=new T.MeshBasicMaterial({map:crown,alphaTest:.36,side:T.DoubleSide,vertexColors:true})
 // Open a narrow line of sight through foreground fronds when the player
@@ -98,8 +41,13 @@ const crownMat=new T.MeshBasicMaterial({map:crown,alphaTest:.36,side:T.DoubleSid
 const sightline={value:vec()}
 for(const leaves of [leafMat,crownMat]){
  leaves.onBeforeCompile=shader=>{
-  shader.uniforms.sightline=sightline
-  shader.vertexShader='varying vec3 clearance; uniform vec3 sightline;\n'+shader.vertexShader.replace('#include <project_vertex>',`
+  shader.uniforms.sightline=sightline;shader.uniforms.breeze=clock
+  shader.vertexShader='varying vec3 clearance; uniform vec3 sightline;uniform float breeze;\n'+shader.vertexShader
+    .replace('#include <begin_vertex>',`
+     #include <begin_vertex>
+     float wind=sin(position.x*.46+position.z*.7+1.48*breeze)+.37*cos(2.6*breeze-position.z*1.7);
+     transformed.xz+=vec2(.067,.038)*wind*color.g;
+    `).replace('#include <project_vertex>',`
     #include <project_vertex>
     vec3 path=sightline-cameraPosition;
     vec3 pt=(modelMatrix*vec4(transformed,1.)).xyz-cameraPosition;
@@ -129,11 +77,11 @@ if(later){
 if(ridge){
  earthMat.color.setHex(coral?0xffeac9:frost?0xc1dfff:eclipse?0x9d7479:0xddcec1)
  greenMat.color.setHex(frost?0xbce9ff:eclipse?0xb34624:0xa6ac75)
- stoneMat.map=stoneMat.bumpMap=path;stoneMat.color.setHex(frost?0x88acd6:eclipse?0x5c495b:0xb2a69c)
+ stoneMat.color.setHex(frost?0x88acd6:eclipse?0x5c495b:0xb2a69c)
 }
 const black=new T.MeshBasicMaterial({color:0x100d08}),shine=new T.MeshBasicMaterial({color:0xffce62})
-const bgPanel=mesh(scene,new T.PlaneGeometry(1,1),new T.MeshBasicMaterial({map:panorama,fog:false}),0,0,0,190,100,1);bgPanel.castShadow=false;bgPanel.renderOrder=15
-const patches=[],flat=new T.PlaneGeometry(1,1)
+const bgPanel=mesh(scene,new T.PlaneGeometry(1,1),islandSky(),0,0,0,190,100,1);bgPanel.castShadow=false;bgPanel.renderOrder=15;bgPanel.layers.enable(1)
+const patches=[],flat=new T.PlaneGeometry(1,1),relics=makeRelics()
 function cube(p,m,a,b,c,w,h,d){return mesh(p,unit,m,a,b,c,w,h,d)}
 // Batch each stretch of forest by material. Keep shadows near the player.
 function combine(p,start,end){
@@ -143,11 +91,14 @@ function combine(p,start,end){
   if(!m.isMesh)return
   let key=m.material
   if(!chunks.has(key))chunks.set(key,{position:[],normal:[],uv:[],color:[],index:[]})
+  const stone=key===stoneMat
+  const offsetU=stone?sin(m.matrixWorld.elements[12]*29.+m.matrixWorld.elements[13]*5.3):0
+  const offsetV=stone?sin(m.matrixWorld.elements[14]*7.+m.matrixWorld.elements[13]*9.4):0
   const buf=chunks.get(key),geo=m.geometry,att=geo.attributes,nm=new T.Matrix3().getNormalMatrix(m.matrixWorld),v=vec(),offset=buf.position.length/3
   for(let i=0;i<att.position.count;i++){
    v.fromBufferAttribute(att.position,i).applyMatrix4(m.matrixWorld);buf.position.push(v.x,v.y,v.z)
    v.fromBufferAttribute(att.normal,i).applyNormalMatrix(nm);buf.normal.push(v.x,v.y,v.z)
-   buf.uv.push(att.uv.getX(i),att.uv.getY(i))
+   buf.uv.push(att.uv.getX(i)+offsetU,att.uv.getY(i)+offsetV)
    if(key.vertexColors)buf.color.push(att.color.getX(i),att.color.getY(i),att.color.getZ(i))
   }
   if(geo.index)for(let i of geo.index.array)buf.index.push(offset+i)
@@ -158,7 +109,7 @@ function combine(p,start,end){
   let geo=new T.BufferGeometry()
   for(let k of ['position','normal','uv','color'])if(b[k].length)geo.setAttribute(k,new T.Float32BufferAttribute(b[k],k==='uv'?2:3))
   geo.setIndex(b.index)
-  const part=mesh(g,geo,m);part.castShadow=m===stoneMat||m===barkMat||m===timber
+  const part=mesh(g,geo,m);part.layers.enable(1);part.castShadow=m===stoneMat||m===barkMat||m===timber||m===fronds
  }
  patches.push({g,start,end})
  return g
@@ -166,10 +117,10 @@ function combine(p,start,end){
 function floorGeo(start,end){
  const n=40,rows=Math.ceil((end-start)*3),geo=new T.PlaneGeometry(1,1,n,rows),{position:p,uv}=geo.attributes,colors=[]
  for(let j=0;j<=rows;j++)for(let i=0;i<=n;i++){
-  let s=mix(end,start,j/rows),dx=(i/n-.5)*(ridge?7.3:creek&&i<n/2?6.9:15),a=trail(s)+dx,z=-s,k=j*(n+1)+i
+  let s=mix(end,start,j/rows),dx=(i/n-.5)*(ridge?7.3:causeway?7.1:15),a=trail(s)+dx,z=-s,k=j*(n+1)+i
   let edge=abs(dx+sin(s*1.6)*.23+sin(s*.6)*.35)
   let h=altitude(min(s,end-.0001))+.022*sin(a*3+s)*cos(s*3)+ease((abs(dx)-3)/3)*range(.05,.65)
-  p.setXYZ(k,a,h,z);uv.setXY(k,(ridge?dx:a)*.255,z*.255)
+  p.setXYZ(k,a,h,z);uv.setXY(k,a*surfaces.scale,s*surfaces.scale)
   if(ridge)edge=max(0,edge*.75-.36)
   colors.push((1-.79*ease((edge-1.2)/3.2))*range(.86,1.1),clamp((edge-1.05)*.54+range(-.23,.23),0,1),dx)
  }
@@ -197,9 +148,9 @@ for(let i=1;i<banks.length;i++){
  mesh(p,floorGeo(a,b),earthMat)
  for(const [s,d] of [[a,1],[b,-1]]){
   const h=altitude(s+d*.001)
-  for(let j=ridge||creek?-2:-4;j<=(ridge?2:4);j++){
-   cube(p,stoneMat,trail(s)+j*(ridge?1.46:1.72),h-1.42,-s-.42*d,ridge?1.46:1.72,2.8,.84)
-   cube(p,greenMat,trail(s)+j*(ridge?1.46:1.72),h-.102,-s-.2*d,ridge?1.46:1.72,.16,.45)
+  for(let j=practice?-4:-2;j<=(practice?4:2);j++){
+   cube(p,stoneMat,trail(s)+j*(ridge?1.46:causeway?1.42:1.72),h-1.42,-s-.42*d,ridge?1.46:causeway?1.42:1.72,2.8,.84)
+   cube(p,greenMat,trail(s)+j*(ridge?1.46:causeway?1.42:1.72),h-.102,-s-.2*d,ridge?1.46:causeway?1.42:1.72,.16,.45)
   }
  }
  combine(p,a,b)
@@ -210,14 +161,17 @@ function foliage(p,i,a,h,s,w,height,angle,tint){
   height*=.55
   w*=.56
  }
- const geo=new T.PlaneGeometry(w,height),uv=geo.attributes.uv,c=[]
+ const segments=i===4?4:height>.8?3:1
+ const geo=new T.PlaneGeometry(w,height,segments,segments),{position,uv}=geo.attributes,c=[]
  let reverse=random()<.5
- for(let j=0;j<4;j++){
+ for(let j=0;j<uv.count;j++){
   let u=uv.getX(j),v=uv.getY(j)
+  const z=height*(.21*sin(u*PI)*sin(v*PI)+.18*(v-.3)*(v-.3))
+  position.setZ(j,z)
   if(reverse)u=1-u
   if(i!==4)uv.setXY(j,(i%2+.035+.93*u)/2,(1-F(i/2)+.05+.91*v)/2)
   else uv.setX(j,u)
-  const l=tint*(v?1.06:.34)
+  const l=tint*(.27+.71*v)*(i===3?.78:1.)*(.84+.15*sin(8*u+3*v+a))
   c.push(l*.95,l,l*.93)
  }
  geo.setAttribute('color',new T.Float32BufferAttribute(c,3))
@@ -225,6 +179,8 @@ function foliage(p,i,a,h,s,w,height,angle,tint){
 }
 function limb(p,A,B,r1,r2){
  let geo=new T.CylinderGeometry(r2,r1,1,9,1,true)
+ const uv=geo.attributes.uv
+ for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)*max(1,Math.round(PI*(r1+r2)*.4)),uv.getY(i)*A.distanceTo(B)*.44)
  let m=mesh(p,geo,barkMat)
  aim(m,A,B,1)
 }
@@ -246,9 +202,10 @@ function giant(p,a,s,d){
  foliage(p,4,a,h*.45,s,range(12,17),range(8,13),range(-.5,.5),range(.36,.95))
 }
 function column(p,a,h,s,n){
+ if(causeway)mesh(p,rubble(a),stoneMat,a,(h-1.5)/2,-s,1.53,h+1.69,1.56)
  for(let i=0;i<n;i++){
   let w=i===0||i===n-1?1.34:1.02
-  mesh(p,masonry,stoneMat,a,h+i*.74+.37,-s,w,.75,w).rotation.y=range(-.08,.08)
+  mesh(p,rubble(i+s),stoneMat,a+.06*cos(s+i),h+i*.74+.37,-s,w,.77,w).rotation.y=range(-.12,.12)
  }
  cube(p,greenMat,a,h+.74*n,-s,1.35,.12,1.35)
  foliage(p,0,a,h+.74*n,s,.95,.67,0,.8)
@@ -260,12 +217,14 @@ function parapet(p,start,side){
   const d=start+j+.5
   if(gaps.some(([l,u])=>d>l-.6&&d<u+.6)||rises.some(r=>abs(r-d)<.6))continue
   const wear=sin(d*.67+side*2)+.55*sin(d*1.31)
-  const courses=creek&&side<0?1:wear<-.98?0:wear<-.5?2:wear<.54?3:wear<1.15?4:5
+  const courses=creek&&side<0&&wear<.84?1:wear<-.98?0:wear<-.5?1:wear<.54?2:wear<1.15?3:5
   const angle=Math.atan(trail(d+.5)-trail(d-.5))
-  const x=trail(d)+side*3.49,y=altitude(d)
+  const x=trail(d)+side*3.46,y=altitude(d)
+  const pier=mesh(p,rubble(d),stoneMat,x,y-1,-d,.83,2.11,1.15/cos(angle))
+  pier.rotation.y=-angle
   for(let k=0;k<courses;k++){
    const cap=k===courses-1
-   const block=mesh(p,masonry,stoneMat,x,y+.115+k*.32,-d,cap?.69:.59,.34,1.01/cos(angle))
+   const block=mesh(p,rubble(k+d),stoneMat,x+.043*sin(d+k),y+.126+k*.32,-d,cap?.71:.64,.35,1.055/cos(angle))
    block.rotation.y=-angle+.038*sin(d*33+k)
    block.rotation.z=.042*cos(d*17+k)
   }
@@ -281,13 +240,13 @@ if(!ridge)for(let start=-12;start<finish+14;start+=8){
     continue
    }
    if(falls&&d<0&&start%24!==4)continue
-   giant(p,creek&&d<0?a-8:a,s,d)
-   if(!creek&&!falls||d>0)foliage(p,4,a+d*5,-2,s,16,12,-d*.96,.39)
+   giant(p,causeway?a+d*(later?6:d===-1?15:9):a,s,d)
+   if(!creek&&!falls||d>0)foliage(p,4,a+d*(causeway?15:5),-2,s,16,12,-d*.96,.39)
   }
-  for(let j=0;j<(temple?6:14);j++){
+  for(let j=0;j<(causeway?5:14);j++){
    let s=start+random()*8,a=trail(s)+d*range(4.6,7.6)
-   if(creek&&d<0)a-=7
-   let h=range(.65,temple?2.8:falls&&d<0?1.5:creek&&d<0?2.5:4.8)
+   if(causeway)a+=d*(later?3:creek?6:5)
+   let h=range(.65,causeway?2.11:4.8)
    mesh(p,rock,stoneMat,a,-.34,-s,range(.8,2.2),h,range(.8,2.3)).rotation.y=random()*PI
    if(!temple)foliage(p,pick([0,2]),a,.1,s,h*1.56,h*1.11,-d*range(.2,1.15),range(.44,.86))
   }
@@ -295,26 +254,25 @@ if(!ridge)for(let start=-12;start<finish+14;start+=8){
    let s=start+random()*8,r=range(2.18,4.85),a=trail(s)+d*r
    if(gaps.some(([l,u])=>s>l&&s<u))continue
    let i=r<3.25?3:pick([0,1,2,3,0,2]),h=(r-1.95)*range(.27,.84)
-   if(creek&&d<0&&r>3.25)a-=8
-   else if(causeway&&r<3.25)h*=.66
-   else if(causeway)a+=d*1.38
+   if(causeway&&r>3.25)a+=d*(later?5.6:creek?7:5.5)
+   else if(causeway)h*=.62
    foliage(p,i,a,altitude(s)-.07,s,h*range(1,1.73),h,-d*range(0,1.28),range(.52,1.15))
   }
-  if(causeway)parapet(p,start,d)
+  if(causeway){
+   parapet(p,start,d)
+   shoreline(p,start,d)
+  }
  }
  combine(p,start,start+8)
 }
-if(!ridge)for(let s of practice?[finish]:later||expert?[...flags.slice(1),finish]:[8,21,36,57,71,88,106,finish]){
+if(!ridge)for(let s of practice?[finish]:later||expert?[...flags.slice(1),finish]:creek?[28,39,57,80,92,112,128,finish]:[21,36,57,71,88,106,finish]){
  const p=new T.Group(),exit=s===finish
- for(let d of [-1,1]){
-  column(p,trail(s)+d*3.54,altitude(s)-.27,s,exit?7:d===1?5:4)
-  if(exit||later||expert||s===21||s===57||s===106){
-   column(p,trail(s)+d*4.9,-.45,s+1,5)
-   for(let j=-2;j<=2;j++)cube(p,stoneMat,trail(s)+j*1.76,4.08+altitude(s),-s,1.76,.98,1.5)
-   cube(p,greenMat,trail(s),4.61+altitude(s),-s,8.85,.19,1.7)
-   for(let j=0;j<8;j++)foliage(p,0,trail(s)+range(-4,4),4.55+altitude(s),s,1.6,1,0,.8)
-  }
+ const arch=exit||later||expert||[21,28,57,106,112].includes(s)
+ for(const d of [-1,1]){
+  column(p,trail(s)+d*3.54,altitude(s)-.27,s,arch?5:d===1?4:3)
+  if(arch)column(p,trail(s)+d*4.99,-.45,s+1,4)
  }
+ if(arch)relics.header(p,trail(s),altitude(s),s,exit)
  combine(p,s,s+1)
 }
 // Moving landmarks and hazards
@@ -351,18 +309,7 @@ const check=flags.slice(1).map(s=>{
  })
  return {s,g,flag,cloth,paints,active:null}
 })
-const traps=pits.map(([s,d])=>{
- const g=group(scene,trail(s)+d,altitude(s)+.046,-s)
- const hole=mesh(g,disc3,black,0,0,0,1.39,.012,1.39)
- const warning=new T.MeshBasicMaterial({color:0xffc04a})
- const edge=mesh(g,new T.TorusGeometry(1.39,.036,6,40),warning);edge.rotation.x=PI/2
- const teeth=group(g)
- for(let j=0;j<14;j++){
-  let q=j*tau/14
-  mesh(teeth,cone,0xf5ce87,cos(q)*1.13,.16,sin(q)*1.13,.129,.38,.129)
- }
- return {g,hole,teeth,warning,s,open:false,age:0}
-})
+const traps=pits.map(makePit)
 const trunks=bars.map(s=>{
  let g=group(scene,trail(s),altitude(s),-s)
  mesh(g,pipe,barkMat,0,1.4,0,.31,8,.31).rotation.z=PI/2
@@ -454,40 +401,7 @@ const prize=group(scene,trail(finish),1.4,-finish)
 mesh(prize,gem,new T.MeshPhongMaterial({color:coral?0xfffafa:frost?0x62eeff:eclipse?0xff5637:ridge?0xffd44a:temple?0xff5428:falls?0x40caff:0x32ffcc,emissive:coral?0x249f96:frost?0x206cff:eclipse?0xff2301:ridge?0xff6801:temple?0xfe2a04:falls?0x0041ff:0x078572,shininess:48}),0,0,0,.49,.73,.49)
 mesh(prize,new T.TorusGeometry(.89,.043,8,36),shine)
 mesh(prize,flat,radial(ridge?0xffe474:temple?0xff9220:falls?0x1dbbff:0x6bffdf,.65),0,0,-.2,4,4)
-const river=mesh(scene,new T.PlaneGeometry(54,finish+60),new T.ShaderMaterial({
- transparent:later||outer,depthWrite:!later&&!outer,
- uniforms:{clock,stone:{value:tiles[0]},sunlight:{value:sunlight},view:{value:panorama}},
- vertexShader:`varying vec2 world;void main(){vec4 w=modelMatrix*vec4(position,1.);world=w.xz;gl_Position=projectionMatrix*viewMatrix*w;}`,
- fragmentShader:`uniform vec3 sunlight;uniform sampler2D view,stone;uniform float clock;varying vec2 world;
- void main(){vec2 p=world;float wave=sin(12.*p.y+clock*2.+cos(p.x*4.))+sin(31.*p.y-clock*2.+p.x*6.);
- vec3 water=texture2D(view,vec2(.5+.3*sin(p.x*.21)+.01*wave,.068+.038*sin(p.y*3.)+.017*wave)).rgb;
- vec3 reflection=texture2D(view,vec2(.5+.4*sin(p.x*.14),.57+.21*sin(p.y*.42)+.05*wave)).rgb;
- ${temple||eclipse?`// Two slowly advected layers separate bright fissures from the dark crust.
- vec2 drift=p*.106+vec2(clock*.014,sin(p.x*.73+clock*.3)*.045);
- vec3 rock=texture2D(stone,drift).rgb;
- float flow=texture2D(stone,drift.yx*2.4-vec2(.025*clock,0.)).g;
- float heat=rock.g+.44*flow+.025*sin(p.y*2.+clock);
- float crack=1.-smoothstep(.064,.112,heat);
- vec3 lava=mix(vec3(.073,.006,.004)+rock*.28,vec3(.93,.054,.002),crack);
- lava+=vec3(1.38,.55,.04)*(1.-smoothstep(.021,.069,heat));
- gl_FragColor=vec4(lava,1.);`:
- !practice?`vec3 eye=normalize(cameraPosition-vec3(p.x,${coral?"-3.1":"-.82"},p.y));
- float fresnel=pow(1.-abs(eye.y),3.);
- wave*=1.-.78*smoothstep(8.,29.,distance(p,cameraPosition.xz));
- vec3 surface=normalize(vec3(.042*sin(p.x*9.+p.y*5.+clock),1.,.052*wave));
- vec3 mirror=reflect(-eye,surface);
- vec2 skyUV=vec2(.5+mirror.x*.39,.45+mirror.y*.47);
- vec3 sky=texture2D(view,skyUV).rgb;
- float sparkle=pow(max(0.,dot(mirror,normalize(sunlight))),160.);
- gl_FragColor=vec4(mix(vec3(.013,.122,.117)+water*.22,sky,.21+.67*fresnel)+sparkle*vec3(2.,1.67,1.1),1.);`:
- 'gl_FragColor=vec4(water*.65+reflection*.34+vec3(.018,.09,.08)+smoothstep(1.72,2.,wave)*.57,1.);'}
- ${outer?`float shore=1.-smoothstep(15.,26.8,abs(p.x));
- gl_FragColor.a=shore*(1.-smoothstep(11.,37.,distance(p,cameraPosition.xz)));
- if(gl_FragColor.a<.004)discard;`:''}
- ${later?'gl_FragColor.a=1.-smoothstep(8.,22.,distance(p,cameraPosition.xz));':''}
- #include <colorspace_fragment>
- }`
-}),0,-.82,-finish/2);river.rotation.x=-PI/2;river.castShadow=false;river.renderOrder=outer?1:later?-2:14
+const {river,reflect:reflectWater,reef}=makeWater()
 const motes=new T.BufferGeometry(),specks=[]
 for(let i=0;i<290;i++)specks.push(range(-5,5),range(.18,5),range(-22,14))
 motes.setAttribute('position',new T.Float32BufferAttribute(specks,3))
@@ -619,6 +533,7 @@ function scenery(s){
  sightline.value.set(a,h+.99,-s)
  clock.value=t
  if(later||ridge)updateRuins(s)
+ relics.lightAt(s)
  if(practice)updateCampScenery(s)
  for(let p of patches)p.g.visible=p.start<s+(ridge?(lite?42:53):lite?30:42)&&p.end>s-(abs(yaw)>1?37:8)
  for(let o of [...traps,...vines,...check,...trunks,...planks,...tokens])o.g.visible=!o.got&&abs(o.s-s)<30
@@ -687,42 +602,9 @@ function scenery(s){
  bgPanel.scale.x=max(190,camera.aspect*101)
  if(ridge)sunspire.scenery()
 }
-// Feathered pools of light under openings in the canopy.
-const lightTex=document.createElement('canvas');lightTex.width=128;lightTex.height=256
-const beamCtx=lightTex.getContext('2d'),imageData=beamCtx.createImageData(128,256)
-for(let i=0;i<32768;i++){
- const u=i%128/128,j=F(i/128)/256
- const power=sin(u*PI)**2*sin(j*PI)**1.6*(.59+.28*sin(27*u)+.13*sin(57*u))
- imageData.data.set([255,228,166,48*power],4*i)
-}
-beamCtx.putImageData(imageData,0,0)
-const sunray=new T.MeshBasicMaterial({color:falls?0x7abaff:temple?0xff580c:0xffffff,map:new T.CanvasTexture(lightTex),blending:T.AdditiveBlending,transparent:true,opacity:.43,fog:false,depthWrite:false,side:T.DoubleSide})
-if(!ridge)for(let d=4;d<finish;d+=12.7){
- let b=mesh(scene,flat,sunray,trail(d)-.68,3.64,-d,4.6,12)
- b.rotation.z=.66;b.castShadow=false
- patches.push({g:b,start:d,end:d})
-}
-
 // The animated stones use the same trajectory for rendering and hit testing.
 const swingAngle=d=>.82*sin(t*(temple?2.55:2.22)+d*.7)
-const stoneTraps=pendulums.map(d=>{
- const g=group(scene,trail(d),altitude(d),-d),arm=group(g,0,5.55,0)
- const band=new T.MeshBasicMaterial({color:ridge?0x71ffeb:falls?0x63edff:0xffba46})
- for(let sign of [-1,1]){
-  cube(g,stoneMat,sign*3.57,2.76,0,.77,5.52,.93)
-  for(let y of [.45,4.96])cube(g,band,sign*3.57,y,0,.83,.115,.98)
- }
- cube(g,stoneMat,0,5.85,0,8.3,.83,1.3)
- cube(g,band,0,5.68,.66,7.93,.064,.045)
- rod(arm,0x41382a,[0,0,0],[0,-3.8,0],.075)
- for(let j=0;j<9;j++)mesh(arm,pipe,brass,0,-j*.4,0,.112,.09,.112)
- mesh(arm,new T.DodecahedronGeometry(.67,1),stoneMat,0,-3.84,0)
- mesh(arm,new T.TorusGeometry(.65,.043,7,24),band,0,-3.84,0)
- for(let j of [-1,1])mesh(arm,gem,band,0,-3.84,j*.648,.13,.24,.071)
- const shadow=mesh(g,flat,radial(0x000000,.72),0,.054,0,2,1.3)
- shadow.rotation.x=-PI/2;shadow.castShadow=false
- return {d,g,arm,shadow}
-})
+const stoneTraps=pendulums.map(makePendulum)
 // A cracked grate warms for a second before each burst. The crest is jumpable.
 function ventState(d){
  const time=(t+d*.143)%3.55
@@ -751,54 +633,92 @@ const fireSheet=new T.ShaderMaterial({
 })
 // Ceremonial gates frame the run without crossing the playable lane.
 // The fire bowls use the vent animation with a narrower, tapered plume.
-if(causeway){
- const flame=fireSheet.clone()
- flame.uniforms.clock=clock
- flame.fragmentShader=flame.fragmentShader.replace('v.x*23.', 'v.x*4.')
-  .replace('float height=','float height=-1.64*abs(v.x-.5)+')
- const halo=radial(0xff7517,.28)
+if(causeway&&!later){
+ const flame=new T.ShaderMaterial({
+  uniforms:{clock},transparent:true,depthWrite:false,side:T.DoubleSide,forceSinglePass:true,
+  vertexShader:`varying vec2 v;varying float phase;
+   void main(){
+    v=uv;
+    vec4 world=modelMatrix*vec4(position,1.);
+    phase=world.x*.49+world.z*.79;
+    gl_Position=projectionMatrix*viewMatrix*world;
+   }`,
+  fragmentShader:`varying vec2 v;varying float phase;uniform float clock;
+   float hash(vec2 p){
+    vec3 q=fract(p.xyx*vec3(.1031,.103,.0973));q+=dot(q,q.yzx+33.33);
+    return fract((q.x+q.y)*q.z);
+   }
+   float turbulence(vec2 p){
+    vec2 f=fract(p),i=floor(p);f=f*f*(3.-2.*f);
+    return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+1.),f.x),f.y);
+   }
+   void main(){
+    float s=clock*2.86+phase;
+    float sway=.09*v.y*sin(s*2.45-6.*v.y)+v.y*v.y*.128;
+    vec2 p=vec2(v.x-sway-.5,v.y);
+    vec2 flow=vec2(p.x*4.,p.y*2.-s);
+    float curl=turbulence(flow+vec2(0.,sin(s)));
+    float eddies=turbulence(2.4*flow+vec2(curl,s*.71));
+    float detail=turbulence(5.6*flow+vec2(eddies,s*2.));
+    float heat=.96-1.59*length(vec2(p.x*1.67,p.y*.9))+.65*(curl-.47)+.36*(eddies-.5)+.25*(detail-.5);
+    float alpha=smoothstep(-.03,.19,heat)*smoothstep(0.,.11,min(v.x,1.-v.x))*(1.-smoothstep(.84,.99,v.y));
+    vec3 c=mix(vec3(1.68,.043,.002),vec3(3.8,.79,.011),smoothstep(.03,.57,heat));
+    c=mix(c,vec3(5.2,3.27,.78),smoothstep(.44,.94,heat));
+    gl_FragColor=vec4(c,alpha);
+    #include <colorspace_fragment>
+   }`
+ })
+ const halo=radial(0xff8724,.19)
  halo.blending=T.AdditiveBlending
- const bronze=new T.MeshStandardMaterial({color:0x743721,roughness:.52})
- const bowl=new T.CylinderGeometry(.46,.24,.28,12)
- const seal=new T.TorusGeometry(.4,.075,6,20)
+ const {bronze,relief}=relics
  for(const d of [5,...flags.slice(1).map(z=>z+4)]){
   if(d>finish-5||gaps.some(([l,u])=>d>l-2&&d<u+2)||rises.some(r=>abs(d-r)<2))continue
-  const p=new T.Group(),x=trail(d),y=altitude(d)
+  const p=new T.Group(),x=trail(d),y=altitude(d),open=d===5
   for(const side of [-1,1]){
-   const a=x+side*3.89
-   cube(p,stoneMat,a,y-1,-d,1.86,2.26,1.84)
-   for(let j=0;j<7;j++){
-    const w=j===0||j===6?1.68:1.39
-    mesh(p,masonry,stoneMat,a,y+.32+j*.64,-d,w,.68,1.38)
+   const a=x+side*(open?3.61:3.89)
+   mesh(p,rubble(d),stoneMat,a,y-1,-d,open?1.24:1.86,2.26,1.84)
+   for(let j=0;j<(open?3:7);j++){
+    const w=open?(j===1?.93:1.14):j===0||j===6?1.68:1.39
+    mesh(p,rubble(j*d),stoneMat,a,y+(open?.225+j*.45:.32+j*.64),-d,w,open?.47:.68,open?w:1.38)
    }
-   for(const h of [.62,3.89,4.42])cube(p,brass,a,y+h,-d,1.7,.073,1.48)
+   if(open){
+    mesh(p,rubble(d+side),stoneMat,a,y+1.375,-d,1.29,.123,1.27)
+    cube(p,bronze,a,y+.948,-d,1.12,.071,1.12)
+    relics.symbol(p,a,y+.611,-d+.479,.286)
+    relics.brazier(p,a,y+1.428,-d,flame,halo)
+    continue
+   }
+   for(const h of [.62,3.89,4.42])cube(p,relief,a,y+h,-d,1.7,.073,1.48)
    for(let k=0;k<3;k++){
     cube(p,bronze,a+side*(k-1)*.36,y+2.25,-d+.7,.22,2.94,.12)
    }
-   mesh(p,bowl,bronze,a,y+1.58,-d+1,.98,1,.98)
-   cube(p,brass,a,y+1.72,-d+1,.87,.065,.72)
-   for(const theta of [-.65,.65]){
-    mesh(p,flat,flame,a,y+2.46,-d+1,1.07,1.54).rotation.y=theta
-   }
-   mesh(p,flat,halo,a,y+2.14,-d+1.36,3.1,3.1)
+   mesh(p,rubble(a),stoneMat,a,y+1.31,-d+.85,.89,.23,.91)
+   relics.brazier(p,a,y+1.42,-d+1,flame,halo)
   }
+  if(open){combine(p,d-1,d+1);continue}
   for(let j=-4;j<=4;j++){
-   mesh(p,masonry,stoneMat,x+j*1.1,y+4.87,-d,1.13,.87,1.5)
+   mesh(p,rubble(j+d),stoneMat,x+j*1.1,y+4.87,-d,1.13,.87,1.5)
    cube(p,greenMat,x+j*1.1,y+5.32,-d,1.11,.16,1.72)
   }
-  cube(p,brass,x,y+4.54,-d+.76,9.73,.073,.08)
+  cube(p,relief,x,y+4.54,-d+.76,9.73,.073,.08)
   for(let k=0;k<3;k++)cube(p,stoneMat,x,y+5.56+k*.33,-d,6.9-1.65*k,.35,1.36)
   mesh(p,masonry,bronze,x,y+5.09,-d+.86,1.22,1.22,.23).rotation.z=PI/4
-  mesh(p,seal,brass,x,y+5.09,-d+1.03)
-  mesh(p,gem,shine,x,y+5.09,-d+1.06,.15,.29,.1)
+  relics.symbol(p,x,y+5.09,-d+1.03,.59)
   combine(p,d-1,d+1)
  }
+ relics.sparks()
 }
 const fireJets=vents.map(d=>{
  const g=group(scene,trail(d),altitude(d)+.045,-d)
- const bed=new T.MeshBasicMaterial()
+ const bed=new T.MeshBasicMaterial({map:stoneMat.map})
  cube(g,bed,0,0,0,6.4,.06,.91)
- for(let j=-8;j<=8;j++)cube(g,0x371a12,j*.39,.055,0,.121,.06,.93)
+ forge(g,p=>{
+  for(let j=-8;j<=8;j++)cube(p,0x432d24,j*.39,.058,0,.119,.061,.91)
+  for(const side of [-1,1]){
+   cube(p,0x724324,0,.029,side*.463,6.26,.089,.088)
+   for(let j=-6;j<=6;j++)mesh(p,gem,0xc89b63,j*.473,.085,side*.461,.037,.027,.037)
+  }
+ })
  const burst=group(g)
  for(let sign of [-1,1]){
   const fire=mesh(burst,flat,fireSheet,0,.82,sign*.19,6.5,1.7)
@@ -811,40 +731,46 @@ const fireJets=vents.map(d=>{
 // Streamers of spray at the falls and glowing crystal pillars at the temple.
 const lanterns=[]
 if(later){
- const tint=falls?0x38dcff:0xff6918,crystal=new T.MeshBasicMaterial({color:tint}),bloom=radial(tint,.26)
+ const tint=falls?0x38dcff:0xff6918,bloom=radial(tint,.21)
+ const crystal=new T.MeshPhongMaterial({
+  color:tint,specular:0xffffff,shininess:34,emissive:falls?0x057599:0xad2704,flatShading:true
+ })
+ crystal.onBeforeCompile=shader=>{
+  shader.uniforms.land={value:panorama}
+  shader.fragmentShader='uniform sampler2D land;\n'+shader.fragmentShader.replace('#include <opaque_fragment>',`
+   vec3 E=normalize(vViewPosition);
+   vec3 R=inverseTransformDirection(reflect(-E,normal),viewMatrix);
+   vec3 glint=texture2D(land,R.xy*.43+.5).rgb;
+   outgoingLight+=glint*.46+diffuseColor.rgb*(pow(1.-max(0.,dot(normal,E)),2.)*2.5+.13);
+   #include <opaque_fragment>
+  `)
+ }
  bloom.blending=T.AdditiveBlending
  for(let d=4;d<finish+1;d+=9){
   if(gaps.some(([l,u])=>l<d&&u>d)||gates.some(([z])=>abs(z-d)<1.5))continue
+  const p=new T.Group()
   for(let side of [-1,1]){
-   const holder=group(scene,trail(d)+side*3.09,altitude(d),-d)
-   cube(holder,stoneMat,0,.52,0,.58,1.04,.58)
-   cube(holder,brass,0,1,0,.68,.14,.68)
-   mesh(holder,gem,crystal,0,1.53,0,.26,.55,.26)
-   let glow=mesh(holder,flat,bloom,0,1.56,.17,3.55,3.55);glow.castShadow=false
-   lanterns.push({d,holder,glow})
+   const a=trail(d)+side*3.32,y=altitude(d)
+   const holder=group(p,a,y,-d)
+   for(let j=0;j<3;j++){
+    const w=j===1?.61:.765
+    mesh(holder,rubble(d+j),stoneMat,0,.155+.34*j,0,w,.365,w)
+    cube(holder,j===1?relics.relief:relics.bronze,0,.292+.34*j,0,w*1.04,.062,w*1.04)
+   }
+   mesh(holder,disc3,relics.bronze,0,1.04,0,.23,.117,.23)
+   mesh(holder,disc3,relics.relief,0,1.105,0,.27,.058,.27)
+   for(let j=0;j<4;j++){
+    const dir=j*PI/2
+    mesh(holder,gem,relics.relief,.238*cos(dir),1.19,.238*sin(dir),.035,.165,.046)
+   }
+   const stone=mesh(scene,gem,crystal,a,y+1.55,-d,.287,.488,.292)
+   stone.layers.enable(1)
+   const glow=mesh(scene,flat,bloom,a,y+1.56,-d+.17,2.79,2.79);glow.castShadow=false
+   lanterns.push({d,stone,glow})
   }
+  combine(p,d-.5,d+.5)
  }
- const cascade=new T.ShaderMaterial({
-  uniforms:{clock},transparent:true,side:T.DoubleSide,depthWrite:false,
-  vertexShader:`varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
-  fragmentShader:`varying vec2 v;uniform float clock;
-  void main(){
-   float u=v.x+.008*sin(16.*v.y+clock*4.);
-   float y=v.y+clock*.56;
-   float lines=sin(u*74.+sin(10.*y))+sin(u*190.+sin(17.*y))+sin(u*34.+cos(y*7.));
-   float edge=smoothstep(0.,.18,min(v.x,1.-v.x))*smoothstep(.0,.18,1.-v.y);
-   gl_FragColor=vec4(${falls?'vec3(.39,.74,1.)':'vec3(1.,.16,.009)'}*(.83+.18*lines),(.62+.095*lines)*edge);
-   #include <colorspace_fragment>
-  }`
- })
- for(let d=8;d<finish;d+=27){
-  const side=d%2===0?-1:1
-  const cliff=group(scene,trail(d)+side*7,0,-d)
-  cube(cliff,stoneMat,side*1.4,3.13,0,2.7,9.6,6.1)
-  mesh(cliff,flat,cascade,-side*.13,3.26,0,5.4,9.4).rotation.y=-side*1.34
-  for(let j=0;j<5;j++)mesh(cliff,rock,stoneMat,0,7.67,j*1.25-2.45,1.21,1.1,1.45)
-  patches.push({g:cliff,start:d,end:d})
- }
+ waterfalls()
 }
 function updateRuins(distance){
  for(let {d,g,arm,shadow} of stoneTraps){
@@ -857,12 +783,16 @@ function updateRuins(distance){
   g.visible=abs(d-distance)<27
   if(!g.visible)continue
   let {warning,heat}=ventState(d)
-  bed.color.setHex(heat>.05?0xffc547:warning?sin(14*t)>0?0xff6400:0xffb02a:0x5a2a23)
+  bed.color.setHex(heat>.05?0xffc547:warning?sin(14*t)>0?0xff6400:0xffb02a:0x5a2a23).multiplyScalar(heat>.05||warning?12:3)
   burst.visible=heat>.01&&(d-distance)*cos(yaw)>-.75;burst.scale.y=max(.01,heat)
 
  }
- for(let {d,holder,glow} of lanterns){
-  holder.visible=abs(d-distance)<24;glow.quaternion.copy(camera.quaternion)
+ for(let {d,stone,glow} of lanterns){
+  stone.visible=glow.visible=abs(d-distance)<24
+  if(!stone.visible)continue
+  stone.rotation.y=t*.59+d
+  stone.position.y=altitude(d)+1.635+.064*sin(2.1*t+d)
+  glow.quaternion.copy(camera.quaternion)
  }
 }
 // A few grains leave the boot together with a fading patch of kicked-up soil.

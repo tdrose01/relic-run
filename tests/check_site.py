@@ -58,6 +58,18 @@ def main(live=None):
     for item in ("ranger.bin", "steps.bin", "suit.webp", "face.webp", "pack.webp",
                  "brim.webp", "explorer.mp4", "poster.webp", "credits.txt"):
         assert (SITE / "expedition" / item).stat().st_size > 0, item
+    terrain = SITE / "terrain"
+    for scan in ("red_sandstone_pavement", "monastery_stone_floor", "stone_pavers",
+                 "cliff_side", "rock_05", "bark_brown_02"):
+        channels = ["Diffuse", "nor_gl"]
+        if scan != "bark_brown_02":
+            channels.append("arm")
+        if scan in ("monastery_stone_floor", "red_sandstone_pavement", "stone_pavers"):
+            channels.append("Displacement")
+        assert scan in (terrain / "credits.txt").read_text(), scan
+        for channel in channels:
+            asset = terrain / f"{scan}_{channel}.jpg"
+            assert asset.read_bytes().startswith(b"\xff\xd8\xff"), asset
     files = sorted(p for p in SITE.rglob("*") if p.is_file() and p.name != ".nojekyll")
     print(f"Checked {len(files)} site files, including all route links and versioned assets.")
     if live:

@@ -14,7 +14,7 @@ const renderIsland=(()=>{
  const uniforms={
   beauty:{value:frameBuffer.texture},depthMap:{value:frameBuffer.depthTexture},
   lamps:{value:light.texture},haze:{value:blur.texture},pixel:{value:new T.Vector2()},
-  disk:{value:new T.Vector2()},tint:{value:sun.color},exposure:{value:falls?1.04:eclipse?.95:.91},
+  disk:{value:new T.Vector2()},tint:{value:sun.color},exposure:{value:falls?1.09:eclipse?.98:ridge?.89:.95},
   aspect:{value:1},rush:{value:0},daylight:{value:0}
  }
  function pass(body){
@@ -39,19 +39,25 @@ const renderIsland=(()=>{
   for(int i=0;i<4;i++){
    vec2 p=v+pixel*vec2(i<2?-1.:1.,i==0||i==2?-1.:1.);
    vec3 c=texture2D(beauty,p).rgb;
-   sum+=vec4(min(c,vec3(2.))*smoothstep(.46,1.25,luminance(c)),smoothstep(10.,42.,rangeAt(p)));
+   sum+=vec4(min(c,vec3(2.))*smoothstep(.46,1.25,luminance(c)),smoothstep(36.,57.,rangeAt(p))*smoothstep(.05,.39,luminance(c)));
   }
   gl_FragColor=.25*sum;
  `)
  const scatter=pass(`
   vec3 bloom=vec3(0.);
   vec2 p=vec2(1.,0.);
+  // Gather only unobstructed light along the path to the visible sky.
+  // Jitter the quarter-resolution samples to avoid rings around leaves.
+  float jitter=fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711,.00584))));
   float sky=0.;
   for(int i=0;i<16;i++){
    float u=(float(i)+.5)/16.;
    p=mat2(-.7374,.6755,-.6755,-.7374)*p;
    bloom+=texture2D(lamps,v+pixel*p*(2.+u*24.)).rgb;
-   sky+=texture2D(lamps,mix(v,disk,u*.86)).a;
+   float t=(float(i)+jitter)/16.;
+   vec2 ray=mix(v,disk,t*.97);
+   vec2 border=smoothstep(vec2(0.),vec2(.06),min(ray,1.-ray));
+   sky+=texture2D(lamps,ray).a*border.x*border.y*(.41+1.12*t);
   }
   gl_FragColor=vec4(bloom,sky)/16.;
  `)
@@ -89,17 +95,18 @@ const renderIsland=(()=>{
    float cavity=smoothstep(.025,.27,dz.x+dz.y);
    occlusion+=cavity*(1.-smoothstep(.35,1.3,max(abs(dz.x),abs(dz.y))));
   }
-  c*=1.-.115*occlusion;
+  c*=1.-.135*occlusion;
   vec4 air=texture2D(haze,v);
   float r=length((v-disk)*vec2(aspect,1.));
-  float openSky=smoothstep(16.,48.,depth);
-  float glow=air.a*.18*exp(-3.4*r)+openSky*.54*exp(-15.*r);
-  c+=daylight*tint*glow+air.rgb*.24;
+  float openSky=smoothstep(29.,58.,depth);
+  float scatter=air.a*(1.-.63*openSky)*exp(-3.8*r);
+  float halo=exp(-20.*r)*(.086+.25*air.a)+openSky*.16*exp(-42.*r);
+  c+=daylight*tint*(.344*scatter+halo)+air.rgb*.206;
   c*=exposure;
   // Filmic shoulder for sunlit stone and fire, cool lift in shade.
   c=(c*(2.51*c+.03))/(c*(2.43*c+.59)+.14);
-  c+=vec3(.007,.012,.022)*(1.-smoothstep(.0,.23,luminance(c)));
-  c=mix(vec3(luminance(c)),c,.92);
+  c+=vec3(.004,.008,.014)*(1.-smoothstep(.0,.23,luminance(c)));
+  c=mix(vec3(luminance(c)),c,.948);
   gl_FragColor=vec4(clamp(c,0.,1.),1.);
   #include <colorspace_fragment>
  `)
@@ -116,6 +123,7 @@ const renderIsland=(()=>{
    for(const target of [light,blur])target.setSize(Math.ceil(width/4),Math.ceil(height/4))
    uniforms.pixel.value.set(1/width,1/height)
   }
+  reflectWater(graphics.reflection,graphics.interval)
   renderer.setRenderTarget(frameBuffer)
   renderer.render(scene,camera)
   direction.subVectors(sun.position,sun.target.position).transformDirection(camera.matrixWorldInverse)

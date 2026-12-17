@@ -413,8 +413,8 @@ function view(dt){
  // Frame the runner more closely on clear ground. Keep the elevated
  // view for jumps, bridges, portrait screens and camera inspection.
  const chase=!practice?u*(1-approach)*(1-soaring)*(1-closeUp)*timed(camera.aspect,.85,1.45):0
- radius-=chase*(1.04+min(.72,abs(speed)*.11))
- let height=mix(1.582,2.46,u)+min(.74,abs(speed)*.1)+.96*approach-chase*(.43+min(.56,abs(speed)*.086))
+ radius-=chase*(1.31+min(.72,abs(speed)*.11))
+ let height=mix(1.582,2.46,u)+min(.74,abs(speed)*.1)+.96*approach-chase*(.585+min(.56,abs(speed)*.086))
  height=mix(height+1.71*soaring,1.6,closeUp)+pitch*(1-.76*closeUp)
  if(s>4&&state!=='intro'){
   for(let r=.5;r<radius;r+=.2){
@@ -434,6 +434,7 @@ function view(dt){
  flyPico(q)
 }
 function frame(now){
+ graphics.sample(now)
  let dt=min(.1,max(0,(now-last)*.001));last=now
  if(state==='intro'){
   intro+=dt;t+=dt

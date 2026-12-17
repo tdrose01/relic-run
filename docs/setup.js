@@ -24,11 +24,12 @@ if(!probe){
 }
 const ext=probe.getExtension('WEBGL_debug_renderer_info'),lite=!!(ext&&/swiftshader|llvmpipe|software/i.test(probe.getParameter(ext.UNMASKED_RENDERER_WEBGL)))
 probe.getExtension('WEBGL_lose_context')?.loseContext()
+const graphics=graphicsSettings()
 const renderer=new T.WebGLRenderer({canvas:cv,antialias:practice&&!lite,powerPreference:'high-performance'})
 renderer.shadowMap.enabled=!lite||!practice;renderer.shadowMap.type=T.PCFSoftShadowMap
 const sun=new T.DirectionalLight(creek?0xffcf95:0xffedc1,2.25),sky=new T.HemisphereLight(0xfffaff,0x9d977a,1.56),fill=new T.DirectionalLight(0xffefd5,1.16)
 fill.position.set(4,6,6);scene.add(sun,sun.target,sky,fill)
-sun.castShadow=true;sun.shadow.mapSize.setScalar(lite?768:1536)
+sun.castShadow=true;sun.shadow.mapSize.setScalar(graphics.shadows)
 Object.assign(sun.shadow.camera,{near:1,far:54,left:-13,right:13,top:13,bottom:-13})
 sun.shadow.bias=-.00035;sun.shadow.normalBias=.025
 scene.fog=new T.FogExp2(creek?0xfadaa9:0xb2ccc1,.036)
@@ -68,14 +69,14 @@ if(causeway){
 }
 if(!practice){
  // A broad sky fill keeps the explorer readable against bright scenery.
- sun.intensity=falls?3.5:temple||eclipse?4.15:5.2
+ sun.intensity=falls?3.9:temple||eclipse?4.75:ridge?5.4:7.9
  sky.intensity=falls?1.24:.99
- fill.intensity=.68
- scene.fog.density*=later?.69:.61
+ fill.intensity=causeway&&!later?.55:.68
+ scene.fog.density*=later?.61:ridge?.396:.392
 }
 // Keep terrain, fabric, water and the lens aligned with the skyline.
 const sunlight=vec(frost?12.5:ridge&&!outer?5.6:eclipse?9:-6.4,
- frost?6.1:ridge&&!outer?3.8:6.8,-21)
+ frost?6.1:ridge&&!outer?3.8:causeway&&!later?3.83:6.8,-21)
 scene.background=scene.fog.color
 let audio,soundscape,muted=false,t=0,state='loading',held=null,glide=null,phase=0,on=true,life=3
 let drawWidth=0,drawHeight=0
@@ -84,7 +85,7 @@ function resize(){
  // separate frames. Match its final CSS box, even during a paused game.
  const width=cv.clientWidth,height=cv.clientHeight
  if(!width||!height)return
- const ratio=min(devicePixelRatio,lite?.88:1.6,Math.sqrt((lite?535000:2500000)/(width*height)))
+ const ratio=graphics.ratio(width,height)
  if(drawWidth===width*ratio&&drawHeight===height*ratio)return
  drawWidth=width*ratio;drawHeight=height*ratio
  renderer.setSize(drawWidth,drawHeight,false)
